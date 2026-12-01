@@ -258,7 +258,7 @@ fx 'repos/o/r/traffic/popular/paths' '[]'
 stub bash skills/growth/traffic.sh o/r 2>&1 | grep -qx 'pages    none yet' || { echo "traffic.sh didn't say there are no pages yet"; fail=1; }
 # scorecard-check.sh --min sets the exit code from the overall score, against a stand-in curl
 fx 'curl_https://api.securityscorecards.dev/projects/github.com/o/r' '{"score":7.3,"date":"2026-11-01","repo":{"commit":"abcdef1234"},"checks":[]}'
-for c in ":0" "--min 7:0" "--min 7.5:1" "--min ten:2"; do
+for c in ":0" "--min 7:0" "--min 7.5:1" "--min 10:1" "--min ten:2" "--min 11:2" "--min 10.5:2"; do
   read -ra a <<<"${c%:*}"; rc=0; stub bash skills/security-baseline/scorecard-check.sh o/r ${a[@]+"${a[@]}"} >/dev/null 2>&1 || rc=$?
   [ $rc = "${c##*:}" ] || { echo "scorecard-check.sh ${c%:*} on 7.3: exit $rc, wanted ${c##*:}"; fail=1; }
 done
