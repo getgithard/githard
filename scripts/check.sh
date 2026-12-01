@@ -346,6 +346,7 @@ rc=0; stub bash skills/openssf-badge/check-headers.sh >/dev/null 2>&1 || rc=$?; 
 fx 'orgs/o' '{"name":"O","description":"d","blog":"https://o.example","email":"hi@o.example","is_verified":false,"two_factor_requirement_enabled":true,"web_commit_signoff_required":true,"default_repository_permission":"read"}'
 fx 'repos/o/.github' '{"private":false}'; fx 'graphql' '{"data":{"organization":{"pinnedItems":{"totalCount":3}}}}'
 for f in profile/README.md CONTRIBUTING.md SECURITY.md CODE_OF_CONDUCT.md .github/ISSUE_TEMPLATE; do fx "repos/o/.github/contents/$f" '{}'; done
+fx 'user/memberships/orgs/o' '{"state":"active","role":"member"}'; fx 'orgs/o/members?role=admin&per_page=100' '[{"login":"a"},{"login":"b"}]'
 rc=0; got=$(stub bash skills/org-setup/org-audit.sh o --skip "verified domain" 2>&1) || rc=$?
 { [ $rc = 0 ] && grep -q '^skipped  verified domain$' <<<"$got" && grep -q '^ok       pinned repos (3)$' <<<"$got" && ! grep -q '^missing' <<<"$got"; } ||
   { echo "org-audit.sh on a set-up org: exit $rc, got $got"; fail=1; }
@@ -355,6 +356,21 @@ rc=0; got=$(stub bash skills/org-setup/org-audit.sh e 2>&1) || rc=$?
   grep -q '^missing  public .github repo' <<<"$got" && grep -q '^unknown  pinned repos$' <<<"$got"; } || { echo "org-audit.sh on an empty org: exit $rc, got $got"; fail=1; }
 for c in "none" "o --colour"; do rc=0; read -ra a <<<"$c"; stub bash skills/org-setup/org-audit.sh "${a[@]}" >/dev/null 2>&1 || rc=$?
   [ $rc = 2 ] || { echo "org-audit.sh $c: exit $rc, wanted 2"; fail=1; }; done
+# org-audit.sh counts owners only when the caller is a member, since anyone else sees just the public ones.
+fx 'graphql' '{"data":{"organization":{"pinnedItems":{"totalCount":3}}}}'
+rc=0; got=$(stub bash skills/org-setup/org-audit.sh o 2>&1) || rc=$?
+grep -qx 'ok       two or more owners' <<<"$got" || { echo "org-audit.sh with two owners: got $got"; fail=1; }
+fx 'orgs/o/members?role=admin&per_page=100' '[{"login":"a"}]'
+rc=0; got=$(stub bash skills/org-setup/org-audit.sh o --skip "verified domain" 2>&1) || rc=$?
+{ [ $rc = 1 ] && grep -qx 'missing  two or more owners (1)' <<<"$got"; } || { echo "org-audit.sh with one owner: exit $rc, got $got"; fail=1; }
+for c in '[{"login":"a"}][{"login":"b"}]|ok       two or more owners' '[]|unknown  two or more owners (members only)'; do
+  fx 'orgs/o/members?role=admin&per_page=100' "${c%%|*}"
+  got=$(stub bash skills/org-setup/org-audit.sh o 2>&1) || true
+  grep -qxF "${c#*|}" <<<"$got" || { echo "org-audit.sh with owners ${c%%|*}: wanted ${c#*|}, got $got"; fail=1; }
+done
+rm "$ud/user_memberships_orgs_o.json"
+rc=0; got=$(stub bash skills/org-setup/org-audit.sh o --skip "verified domain" 2>&1) || rc=$?
+{ [ $rc = 0 ] && grep -qx 'unknown  two or more owners (members only)' <<<"$got"; } || { echo "org-audit.sh trusted the owners a non-member sees: exit $rc, got $got"; fail=1; }
 
 # The bootstrap scripts push to local bare repos standing in for github.com.
 mkdir -p "$ud/remote/o"; git init -q --bare "$ud/remote/o/.github.git"; git init -q --bare "$ud/remote/o/new.git"

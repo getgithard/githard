@@ -6,7 +6,8 @@
 #   --skip marks an item as off on purpose (such as "verified domain" for an org with no domain):
 #   it reports as skipped, never missing.
 # Prints ok | missing | unknown per item. Settings only an owner can see come back unknown
-# for anyone else, never ok. Exits 1 if anything is missing, 2 if GitHub didn't answer at all.
+# for anyone else, never ok, and so does the owner count for anyone outside the org.
+# Exits 1 if anything is missing, 2 if GitHub didn't answer at all.
 set -uo pipefail
 org=${1:?usage: bash org-audit.sh ORG [--skip ITEM]...}; shift
 skips=""
@@ -45,6 +46,11 @@ if gh api "repos/$org/.github" --jq .private 2>/dev/null | grep -qx false; then
 else
   report missing "public .github repo (profile README and default community files)"
 fi
+# Only a member sees every owner. Anyone else sees the public ones, so their count could be short.
+owners=""
+[ "$(gh api "user/memberships/orgs/$org" --jq .state 2>/dev/null)" = active ] &&
+  owners=$(gh api --paginate "orgs/$org/members?role=admin&per_page=100" --jq length 2>/dev/null | awk '{ n += $1 } END { if (NR) print n }')
+case $owners in ''|0) report unknown "two or more owners (members only)" ;; 1) report missing "two or more owners (1)" ;; *) report ok "two or more owners" ;; esac
 pins=$(gh api graphql -f query="{organization(login:\"$org\"){pinnedItems{totalCount}}}" --jq .data.organization.pinnedItems.totalCount 2>/dev/null)
 case $pins in ''|null) report unknown "pinned repos" ;; 0) report missing "pinned repos" ;; *) report ok "pinned repos ($pins)" ;; esac
 exit $missing
