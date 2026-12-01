@@ -382,3 +382,13 @@ Done: James said yes, so I approved CI on #137 and #139 at the heads I'd reviewe
 Next: add a line to the v0.2.1 draft each time a fix merges. Cut v0.2.1 whenever James wants, with the release workflow, then `verify-release.sh`. After it ships, comment on #137 and #139.
 
 Gotchas: `gh release create --draft` with no tag shows as `untagged-...` until the workflow builds it. Edit it with `gh release edit githard--v0.2.1`.
+
+## 2026-12-01 22:15 UTC: githard v0.2.1 shipped
+
+Done: before tagging, the evals for releases, security-baseline and growth ran: 10 cases, all 30 runs pass with GitHard, $7.70. #145 bumped plugin.json, `claude plugin tag --push` tagged it, and the Release workflow built the draft and kept the running notes. `verify-release.sh` passed (checksums, attestation, and a smoke test that the tarball's plugin.json says 0.2.1). A local `git archive` gave the same SHA-256. It's published as Latest. Every PR in it has a "shipped" comment. The README, ROADMAP (#147), githard.dev and docs.githard.dev (githard-site#15) name v0.2.1, and both sites are live. The v0.2.2 draft is started.
+
+After-ship items not done: the scoreboard wasn't regenerated (no full eval run). The local plugin isn't upgraded, because `claude plugin update githard@githard` says it isn't installed in this environment.
+
+Waiting on James: a yes on og-orca's #144 (#126, AGENTS.md in ai-policy-check.sh). It's reviewed and clean, and it touches check.sh. Head `535c54e41b907a303d63134925537bac2c6fae7d`.
+
+Gotchas: the Release workflow replaces an untagged running draft whose tag name matches, and keeps its notes. That worked.
