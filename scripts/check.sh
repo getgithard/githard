@@ -295,6 +295,16 @@ mwg_case 1 "still failing after 2 reruns: ci" 35
 D=$(printf 'd%.0s' {1..40}); pr 36 false open "$D"; runs "$D" failure https://ci.example/build/1
 mwg_case 1 "not a GitHub Actions run" 36
 mwg_case 1 "timed out after 0 minutes" 31 --timeout-min 0
+# A check left in_progress after its run finished is named once, with the job rerun, and never merged.
+# date jumps 31 seconds a call here, so the one-minute timeout passes in a few loops.
+E=$(printf 'e%.0s' {1..40}); pr 37 false open "$E"; fx 'repos/o/r/actions/runs/7' '{"status":"completed"}'
+fx "repos/o/r/commits/$E/check-runs?per_page=100" '{"check_runs":[{"name":"ci","status":"in_progress","conclusion":null,"details_url":"x/runs/7","id":777}]}'
+mkdir -p "$ud/clock"; echo 0 > "$ud/tick"
+printf '#!/bin/sh\n[ "$1" = +%%s ] || exec /bin/date "$@"\nn=$(cat "%s/tick"); echo $((n + 31)) > "%s/tick"; echo $((1000000 + n))\n' "$ud" "$ud" > "$ud/clock/date"; chmod +x "$ud/clock/date"
+: > "$ud/calls"; rc=0; got=$(GH_FIXTURES=$ud PATH="$ud/clock:$ud/bin:$PATH" bash $mwg o/r 37 --require ci --timeout-min 1 2>&1) || rc=$?
+{ [ $rc = 1 ] && [ "$(grep -c 'ci looks stuck' <<<"$got")" = 1 ] && grep -q 'gh run rerun --job 777 -R o/r' <<<"$got" &&
+  grep -q 'timed out after 1 minute, still waiting on: ci' <<<"$got" && ! grep -q 'pr merge' "$ud/calls"; } ||
+  { echo "merge-when-green.sh on a stuck check: exit $rc, got: $got"; fail=1; }
 mwg_case 2 "couldn't read the PR" 99
 mwg_case 2 "has no value" 31 --method
 mwg_case 2 "unknown option" 31 --colour red
