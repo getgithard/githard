@@ -18,6 +18,7 @@ The reasons behind every item are in `${CLAUDE_PLUGIN_ROOT}/knowledge/lessons.md
 | Issue templates, PR template, CODEOWNERS | you | `${CLAUDE_SKILL_DIR}/templates/.github/`. |
 | Dependabot, grouped and monthly | you | `${CLAUDE_SKILL_DIR}/templates/.github/dependabot.yml`. Add an entry for the project's own package manager too. |
 | CI skeleton with a DCO check | you | `${CLAUDE_SKILL_DIR}/templates/.github/workflows/ci.yml`. Swap in the project's real test command. |
+| Top-level `permissions:` in every workflow | you | The templates start at `contents: read`. Grant more inside the one job that needs it. |
 | Every Action pinned to a full commit SHA | you | Version in a comment: `uses: actions/checkout@<40-char sha> # v7.0.1`. Look up the SHA for a tag with `gh api repos/actions/checkout/commits/v7.0.1 --jq .sha`. |
 | Ruleset: `main` is PR-only, required checks, branches don't have to be up to date | **owner** | It's a ruleset change, so ask first. Then `gh api repos/OWNER/REPO/rulesets --input ${CLAUDE_SKILL_DIR}/ruleset.json`. The check names in it must match the CI job names. |
 | Private vulnerability reporting | you | `gh api -X PUT repos/OWNER/REPO/private-vulnerability-reporting` |

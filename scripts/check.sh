@@ -62,7 +62,7 @@ audit=$(cd "$s" && bash "$OLDPWD/evals/repo-setup/audit-existing/scaffold.sh" >/
 rm -rf "$s"
 for item in CONTRIBUTING SECURITY CODE_OF_CONDUCT CODEOWNERS "PR template" "issue templates" \
   "Dependabot watches GitHub Actions" "Dependabot runs monthly" "Dependabot groups updates" \
-  "Actions pinned to full commit SHAs" "DCO sign-off check in CI"; do
+  "Actions pinned to full commit SHAs" "workflows set top-level permissions: .github/workflows/test.yml" "DCO sign-off check in CI"; do
   grep -q "^missing  $item" <<<"$audit" || { echo "audit.sh didn't flag: $item"; fail=1; }
 done
 # An item listed in .github/audit-skip reports as skipped, not missing.

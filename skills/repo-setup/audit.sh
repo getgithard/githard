@@ -45,6 +45,10 @@ else
   unpinned=$(grep -hE '^[[:space:]]*-?[[:space:]]*uses:' "${wf[@]}" | grep -vE '@[0-9a-f]{40}([[:space:]]|$)' | grep -vE 'uses:[[:space:]]*["'\'']?(\./|docker://)' | sed -E 's/^[[:space:]]*-?[[:space:]]*uses:[[:space:]]*//' | sort -u)
   if [ -z "$unpinned" ]; then report ok "Actions pinned to full commit SHAs"
   else report missing "Actions pinned to full commit SHAs: $(tr '\n' ' ' <<<"$unpinned" | sed 's/ $//')"; fi
+  # Only the top-level key: per-job blocks need a YAML parser to check properly.
+  noperm=$(for f in "${wf[@]}"; do grep -q '^permissions:' "$f" || echo "$f"; done)
+  if [ -z "$noperm" ]; then report ok "workflows set top-level permissions"
+  else report missing "workflows set top-level permissions: $(tr '\n' ' ' <<<"$noperm" | sed 's/ $//')"; fi
   grep -qiE 'signed-off-by|dco' "${wf[@]}" && report ok "DCO sign-off check in CI" || report missing "DCO sign-off check in CI"
 fi
 
