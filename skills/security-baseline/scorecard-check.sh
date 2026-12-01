@@ -11,7 +11,7 @@ set -uo pipefail
 repo=${1:?usage: bash scorecard-check.sh OWNER/REPO [--min N]}
 min=""
 if [ "${2:-}" = --min ]; then
-  min=${3:-}; [[ $min =~ ^[0-9]+(\.[0-9]+)?$ ]] || { echo "--min needs a number from 0 to 10"; exit 2; }
+  min=${3:-}; [[ $min =~ ^([0-9](\.[0-9]+)?|10(\.0+)?)$ ]] || { echo "--min needs a number from 0 to 10"; exit 2; }
 fi
 r=$(curl -sf --max-time 20 "https://api.securityscorecards.dev/projects/github.com/$repo") ||
   { echo "unknown  no published Scorecard for $repo yet. Add the Scorecard workflow and let it run once."; exit 2; }
