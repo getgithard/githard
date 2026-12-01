@@ -303,6 +303,12 @@ fx 'repos/o/r/contents/CONTRIBUTING.md' $'AI help is fine.\e]0;pwned\a'
 stub bash skills/growth/ai-policy-check.sh o/r 2>&1 | grep -q $'\e' && { echo "ai-policy-check.sh printed a control character"; fail=1; }
 fx 'repos/o/r/contents/CONTRIBUTING.md' 'Run the tests.'
 stub bash skills/growth/ai-policy-check.sh o/r 2>&1 | grep -q '^no policy found' || { echo "ai-policy-check.sh didn't say no policy found"; fail=1; }
+# A policy that lives only in AGENTS.md or .github/AGENTS.md still counts.
+fx 'repos/o/r/contents/AGENTS.md' $'# Agents\nAI-written PRs are closed without review.'
+fx 'repos/o/r/contents/.github/AGENTS.md' $'Run the tests.\nTell us when an LLM wrote the change.'
+got=$(stub bash skills/growth/ai-policy-check.sh o/r 2>&1)
+[ "$got" = $'== AGENTS.md\n2:AI-written PRs are closed without review.\n== .github/AGENTS.md\n2:Tell us when an LLM wrote the change.' ] ||
+  { echo "ai-policy-check.sh with AGENTS.md: got '$got'"; fail=1; }
 rc=0; stub bash skills/growth/ai-policy-check.sh o/none >/dev/null 2>&1 || rc=$?; [ $rc = 2 ] || { echo "ai-policy-check.sh on a missing repo: exit $rc"; fail=1; }
 
 # badge-status.sh: all Met means nothing blocks silver; one unanswered MUST blocks it.
