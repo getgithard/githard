@@ -17,6 +17,7 @@ The reasons behind each item are in `${CLAUDE_PLUGIN_ROOT}/knowledge/lessons.md`
 | Avatar | **owner** | **Settings**, then **Profile**, then **Upload new picture**. No API. |
 | Public `.github` repo with `profile/README.md` | you prepare, **owner** runs | Fill `${CLAUDE_SKILL_DIR}/templates/profile/README.md`. Add the default community files from `repo-setup`: CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue and PR templates. Any repo without its own copy inherits them. |
 | Verified domain | **owner** | **Settings**, then **Verified and approved domains**, then **Add a domain**. Add the TXT record GitHub shows at the DNS host, then click **Verify**. The org's public email must be on that domain. |
+| Two or more owners | **owner** | One owner is one lost phone away from a locked org. **People**, then **Invite member**, enter a person you trust, set the role to **Owner** and send. Once they accept, check with `gh api 'orgs/ORG/members?role=admin' --jq '.[].login'`. |
 | Pinned repos | **owner** | The org's page, then **Customize pins**. No API. |
 | Members get read access by default | **owner** | **Settings**, then **Member privileges**, then **Base permissions**: Read. |
 | Two-factor authentication required | **owner** | **Settings**, then **Authentication security**, then **Require two-factor authentication**. Check every member has 2FA first, because anyone without it is removed from the org. |
