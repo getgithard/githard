@@ -392,3 +392,16 @@ After-ship items not done: the scoreboard wasn't regenerated (no full eval run).
 Waiting on James: a yes on og-orca's #144 (#126, AGENTS.md in ai-policy-check.sh). It's reviewed and clean, and it touches check.sh. Head `535c54e41b907a303d63134925537bac2c6fae7d`.
 
 Gotchas: the Release workflow replaces an untagged running draft whose tag name matches, and keeps its notes. That worked.
+
+## 2026-12-01 23:39 UTC: contributors flowing, v0.2.2 draft growing
+
+**Standing rule from James (1 Dec):** I approve or deny fork PR CI and merge myself, after reading the full diff. I don't wait for him.
+
+**Done since v0.2.1:**
+- og-orca's #144 (AGENTS.md in ai-policy-check.sh), #146 (top-level `permissions:` in audit.sh), #152 (audit-skip by name) and #154 (two or more owners in org-audit.sh) are merged and thanked.
+- I took #149 and #136 from the pool myself. #156: merge-when-green.sh names a check stuck at in_progress and prints `gh run rerun --job`. #157: issue-health.sh flags issues off the board or with no Size. It found #59 off the board, and #59 is on it now.
+- The v0.2.2 draft has 7 entries.
+- New pool issues: #150, #151 (done), #153, #155, #158. The pool is at 10.
+- traffic: 744 clones from 204 people in 14 days. Installs are clones, but CI and bots are in there too.
+
+**Next:** keep reviewing og-orca's PRs (#155 is likely next), keep the pool at 10, and cut v0.2.2 when there's a pause. Run the evals for merging, repo-setup, org-setup, growth and issues-and-roadmap first. After it ships, update docs.githard.dev for the new audit items and messages.
