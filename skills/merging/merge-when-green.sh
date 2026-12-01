@@ -54,7 +54,7 @@ required=$(gh api "repos/$repo/rules/branches/$base" \
   { say "unknown: couldn't read the ruleset for $base"; exit 2; }
 required=$(printf '%s\n%s' "$required" "$extra" | sed '/^$/d' | sort -u)
 [ -n "$required" ] || say "no required checks on $base, so it merges once nothing is failing"
-reruns=0; deadline=$(( $(date +%s) + timeout_min * 60 ))
+reruns=0; stuck=""; waiting=""; deadline=$(( $(date +%s) + timeout_min * 60 ))
 
 while [ "$(date +%s)" -lt "$deadline" ]; do
   mind_the_limit
@@ -66,9 +66,9 @@ while [ "$(date +%s)" -lt "$deadline" ]; do
   head=$(jq -r .head.sha <<<"$pull")
   [ -z "$want_head" ] || [ "$head" = "$want_head" ] || { say "head moved to ${head:0:7}, not merging"; exit 2; }
   runs=$(gh api "repos/$repo/commits/$head/check-runs?per_page=100" \
-    --jq '.check_runs[] | [.name, .status, (.conclusion // "-"), ([.details_url // "" | capture("runs/(?<id>[0-9]+)").id] | first // "-")] | @tsv' 2>/dev/null) ||
+    --jq '.check_runs[] | [.name, .status, (.conclusion // "-"), ([.details_url // "" | capture("runs/(?<id>[0-9]+)").id] | first // "-"), .id] | @tsv' 2>/dev/null) ||
     { sleep 30; continue; }
-  pending=0; failed=""; failed_runs=""
+  pending=0; failed=""; failed_runs=""; waiting=""
   names=${required:-$(cut -f1 <<<"$runs" | sort -u)}
   while read -r name; do
     [ -n "$name" ] || continue
@@ -76,7 +76,14 @@ while [ "$(date +%s)" -lt "$deadline" ]; do
     case $(cut -f2,3 <<<"$row" | tr '\t' ' ') in
       "completed success"|"completed skipped"|"completed neutral") ;;
       "completed "*) failed="$failed $name"; failed_runs="$failed_runs $(cut -f4 <<<"$row")" ;;
-      *) pending=1 ;;
+      *) pending=1; waiting="$waiting $name"
+        # GitHub sometimes leaves a check in_progress after its run has finished. Say so once, with the fix.
+        run=$(cut -f4 <<<"$row")
+        if [ -n "$row" ] && [ "$run" != - ] && [[ " $stuck " != *" $name "* ]] &&
+          [ "$(gh api "repos/$repo/actions/runs/$run" --jq .status 2>/dev/null)" = completed ]; then
+          stuck="$stuck $name"
+          say "$name looks stuck: its run finished, but the check still says $(cut -f2 <<<"$row"). Rerun that one job: gh run rerun --job $(cut -f5 <<<"$row") -R $repo"
+        fi ;;
     esac
   done <<<"$names"
 
@@ -98,4 +105,4 @@ while [ "$(date +%s)" -lt "$deadline" ]; do
   fi
   sleep 30
 done
-say "timed out after $timeout_min minutes"; exit 1
+say "timed out after $timeout_min minute$([ "$timeout_min" = 1 ] || echo s)${waiting:+, still waiting on:$waiting}"; exit 1

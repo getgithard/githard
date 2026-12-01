@@ -19,6 +19,7 @@ bash ${CLAUDE_SKILL_DIR}/merge-when-green.sh OWNER/REPO <PR> [--method squash] [
 - It merges with `--match-head-commit`, so a push that lands after the checks pass can't slip in.
 - `--require` adds a check you want on top of the ruleset's, like CodeQL. `--head` pins the commit you reviewed: if the PR's head is anything else, it refuses and exits 2.
 - If a required check fails, it reads the failed job's log. When every failure looks like a download flake (a 5xx, a timeout, a reset, DNS), it reruns only the failed jobs, at most twice. Anything else is a real failure: it stops and says which check.
+- Now and then GitHub leaves a check saying `in_progress` after its run has finished, and it would wait forever. When the run is done but the check isn't, the script names the check once and prints `gh run rerun --job <ID>`, which clears it. It keeps waiting, and it never merges past it. A timeout names every check it was still waiting on.
 - An empty or failed answer from GitHub means "unknown, ask again", never "done".
 
 Exit 0 means merged. Exit 1 means a real failure or a timeout. Exit 2 means it refused (a fork PR, or a head that moved off `--head`) or couldn't read the PR or the ruleset.
