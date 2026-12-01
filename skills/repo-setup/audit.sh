@@ -9,9 +9,10 @@
 set -uo pipefail
 missing=0
 # Items listed one per line in .github/audit-skip are off on purpose: reported as "skipped", never "missing".
+# A line matches the whole item or its name, the part before ": " when the item lists details.
 report() {
   local state=$1
-  [ "$state" = missing ] && [ -f .github/audit-skip ] && grep -qxF "$2" .github/audit-skip && state=skipped
+  [ "$state" = missing ] && [ -f .github/audit-skip ] && grep -qxF -e "$2" -e "${2%%: *}" .github/audit-skip && state=skipped
   printf '%-8s %s\n' "$state" "$2"; [ "$state" = missing ] && missing=1; return 0
 }
 has() { for f in "$@"; do [ -e "$f" ] && return 0; done; return 1; }
