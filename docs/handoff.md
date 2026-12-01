@@ -337,3 +337,25 @@ Owed: James has the launch drafts for Show HN, r/ClaudeAI and a short social pos
 Gotchas:
 - Handoff times come from `date -u` or the commit, never a guess.
 - The podman machine is stopped. kcov needs it running: `podman machine start`.
+
+## 2026-12-01 21:00 UTC: starter pool refilled, first outside claims
+
+**Done:**
+- #122 (Dependabot: CodeQL v4.39.5, Scorecard v2.6.0) merged.
+- #123: the security-baseline templates had kept the old pins, so new repos got stale SHAs. Dependabot now watches all three template workflow folders, and `check.sh` fails when a template pins a different SHA than `.github/workflows` for the same action.
+- #134: CONTRIBUTING points at the starter labels instead of the finished plan, and lists `check.sh` and shellcheck. `skills/README.md` now lists `agent-toolkit`.
+- Twelve starter issues, #124 to #133 plus #135 and #136, in the new milestone M7: Starter pool, each with a type, a sized card on the board and "Done when". `issue-health.sh` reports 10 of 10.
+- #59 has a "Done when" list now. Two silver MUSTs are left: `test_statement_coverage80` (met at 90.6%, and only the answer needs entering) and `access_continuity`.
+- Milestone M2 is closed, since all its issues are. M6's description pointed at the removed `docs/on-duty.md` and now says why it was dropped.
+- Traffic: 24 views from 11 people in 14 days, down from 27 from 7 on 18 Nov. Stars are still at 1. No Hacker News or Reddit referrers, so the launch posts don't seem to be up.
+
+**In progress:** @og-orca claimed #129 and #130 two minutes after they were opened. Their history looks like an AI-assisted contributor working across many projects, which CONTRIBUTING allows. Both are assigned and welcomed. Their PR for #130 is #137 (head `52869fd`), and its CI waits for approval. I read the whole diff: one regex in `scorecard-check.sh` and three new test cases in `scripts/check.sh`, with nothing hidden. The regex is right for 10, 10.0, 7.5, 0.5, 11, 10.5, 07 and "ten". Because `check.sh` runs in CI, the `fork-pr-safety` verdict is OWNER MUST REVIEW, so James approves before any run does. Their commits are signed off as `kaventro`, the same account (id 301901286) before it was renamed.
+
+**Next:**
+1. Once James says yes on #137, run `bash skills/fork-pr-safety/approve-runs.sh getgithard/githard 137 --head 52869fd7af3f44a30bbda04010fd0db9faa5c5b3`. Then merge it when CI is green, and review their #129 PR the same way.
+2. #59 needs James: enter `test_statement_coverage80` as Met at https://www.bestpractices.dev/projects/16471, and add a second owner to getgithard.
+3. If the launch posts go up, run `bash skills/growth/traffic.sh getgithard/githard ~/githard-traffic.tsv` a week later.
+
+**Gotchas:**
+- For a directory other than `/`, Dependabot's github-actions ecosystem reads the YAML files in that folder directly. It doesn't look for a `.github/workflows` inside it (dependabot-core `file_fetcher.rb`).
+- Nothing is running in the background.
