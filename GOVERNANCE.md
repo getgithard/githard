@@ -9,6 +9,7 @@ GitHard has one maintainer today, James Conway (@jamesconwaydev), who makes the 
 | Role | Who | What they do |
 |---|---|---|
 | Lead maintainer | @jamesconwaydev | Sets direction, reviews and merges PRs, cuts releases, owns the getgithard org, its settings and githard.dev |
+| Backup org owner | @foothillsdigital | Holds owner access to the getgithard org, so the project can carry on if the lead maintainer can't. Doesn't review or merge day to day |
 | Maintainer | none yet | Reviews and merges PRs, triages issues, answers security reports |
 | Contributor | anyone | Opens issues, discussions and PRs. See [CONTRIBUTING.md](CONTRIBUTING.md) |
 
@@ -18,9 +19,8 @@ Claude Code does much of the day-to-day GitHub work under the lead maintainer's 
 
 ## If someone can't continue
 
-The project should keep going if any one person is lost, within a week. Today it can't:
+The project should keep going if any one person is lost, within a week. Here's where that stands:
 
-- One person (@jamesconwaydev) has owner access to the getgithard org, can publish releases, and controls githard.dev and its Cloudflare account.
+- Two people own the getgithard org: @jamesconwaydev and @foothillsdigital, since 1 Dec 2026. Either one can manage the repos, merge, publish releases and add maintainers, so the GitHub side doesn't depend on one person.
 - 2FA is required for every org member.
-
-Fixing that means adding a second owner. That's tracked in [#59](https://github.com/getgithard/githard/issues/59), and it's a criterion for the OpenSSF silver badge, which GitHard doesn't claim until it's true.
+- githard.dev and its Cloudflare account are still in one person's hands (@jamesconwaydev). If they're lost, the code and releases carry on at github.com/getgithard, and the site can be republished from [getgithard/githard-site](https://github.com/getgithard/githard-site) under a new domain.
