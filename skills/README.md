@@ -7,6 +7,7 @@ Built so far:
 - [`using-githard`](using-githard/SKILL.md): the front door. It works out which skill fits your request, and tells you plainly when that skill isn't built yet.
 - [`writing`](writing/SKILL.md): anything people will read, such as READMEs, docs, release notes and replies to contributors. It uses your project's own style guide if you have one, and GitHard's voice if you don't.
 - [`repo-setup`](repo-setup/SKILL.md): gets a new repo ready to go public, or audits an existing one. It ships the community files, templates, CI and ruleset, plus `audit.sh`, which tells you what's missing.
+- [`agent-toolkit`](agent-toolkit/SKILL.md): picks the Claude Code plugins, MCP servers and language servers a project needs, from the vetted list in `vetted.tsv`. `toolkit.sh --apply` writes them into `.claude/settings.json` without touching what's there.
 - [`contributors`](contributors/SKILL.md): claims, replies, reactions, quiet PRs, thanks, an AI policy and "writers wanted" issues. `unanswered.sh` lists the outside PRs still waiting on you.
 - [`fork-pr-safety`](fork-pr-safety/SKILL.md): reviews a fork PR before its CI runs, and approves only the runs on the commit that was read. It ships `review-checklist.md` and `approve-runs.sh`.
 - [`issues-and-roadmap`](issues-and-roadmap/SKILL.md): milestones, a sized project board, sub-issues and blocked-by links, and starter issues a stranger can finish. `issue-health.sh` flags issues nobody could pick up, and counts the pool.

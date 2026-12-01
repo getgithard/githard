@@ -4,7 +4,7 @@ Thanks for helping. GitHard is early, so the most useful things right now are id
 
 ## Before you start
 
-- **Look at [`docs/plan.md`](docs/plan.md)** to see what's being built and in what order. Each item is an issue.
+- **Start with an issue labelled [`good first issue`](https://github.com/getgithard/githard/labels/good%20first%20issue), [`help wanted`](https://github.com/getgithard/githard/labels/help%20wanted) or [`writers wanted`](https://github.com/getgithard/githard/labels/writers%20wanted).** Each one names the files to change, how to test, and when it's done.
 - **Claim an issue by commenting on it** before you start, so two people don't build the same thing. You'll be assigned.
 - **For a new skill idea**, open a Discussion or a "Skill idea" issue first. Skills are cheap to write and expensive to keep sharp, so we agree on scope before code.
 
@@ -12,7 +12,8 @@ Thanks for helping. GitHard is early, so the most useful things right now are id
 
 - Branch from `main`, and keep each PR to one change. One skill per PR.
 - Sign off every commit (`git commit -s`). That's the [Developer Certificate of Origin](https://developercertificate.org/): you're saying you have the right to contribute the change.
-- Run `claude plugin validate .` before you push. CI runs the same checks GitHard can run without Claude.
+- Before you push, run `bash scripts/check.sh`, `git ls-files -z '*.sh' | xargs -0 shellcheck` and `claude plugin validate .`. CI runs the first two, and they're quicker to fix here than there.
+- Eval cases need a Claude account to run. [`evals/README.md`](evals/README.md) says how.
 - Write in the house voice ([`knowledge/voice.md`](knowledge/voice.md)), and never describe something that isn't built yet.
 - If your PR is from a fork, a maintainer approves its CI runs after reading the diff. If `main` moves on, use the **Update branch** button on your PR. We won't push to your branch.
 
