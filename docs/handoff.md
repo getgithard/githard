@@ -359,3 +359,18 @@ Gotchas:
 **Gotchas:**
 - For a directory other than `/`, Dependabot's github-actions ecosystem reads the YAML files in that folder directly. It doesn't look for a `.github/workflows` inside it (dependabot-core `file_fetcher.rb`).
 - Nothing is running in the background.
+
+## 2026-12-01 21:17 UTC: OpenSSF silver, and gold waits only on people
+
+**Done:**
+- @foothillsdigital is the second owner of getgithard, and also has write access to githard. GOVERNANCE.md names him as backup org owner (#140). It says githard.dev and its Cloudflare account are still held by one person.
+- On bestpractices.dev, `access_continuity` and `test_statement_coverage80` are Met, so the badge is **silver**. Every gold answer from the #59 comment is entered too, with fresh links. That's 265 of 300 on the tiered scale.
+- #59's "Done when" is ticked, except gold.
+
+**Waiting on James:** a yes on og-orca's #137 (#130) and #139 (#129). I read both full diffs and they're clean. Both touch `scripts/check.sh`, so `fork-pr-safety` sends them to the owner before any CI run is approved. After a yes, run `approve-runs.sh` with `--head 52869fd7af3f44a30bbda04010fd0db9faa5c5b3` for #137 and `--head 1d7278340c7ed11c6ead7443a601f966a0fd7b0c` for #139, then merge each when it's green.
+
+**Next:** gold needs `two_person_review` and `bus_factor` (a second maintainer who reviews) and `contributors_unassociated` (outside contributors, which have started). The optional SHOULDs are `secure_2FA` and `dynamic_analysis_enable_assertions`.
+
+**Gotchas:**
+- The bestpractices.dev edit form submits with "Submit (and exit)". Setting radios and textareas with JavaScript and then clicking it works. Check with `badge-status.sh` afterwards.
+- `gh api orgs/ORG/members?role=admin` is the quick way to confirm an owner. A repo collaborator isn't an org owner.
