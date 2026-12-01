@@ -4,7 +4,7 @@
 # Check a draft release before anyone publishes it.
 # Usage: bash verify-release.sh OWNER/REPO TAG [--pattern GLOB] [--version-cmd "CMD"] [--smoke "CMD"]
 #   Downloads every asset (or those matching --pattern), checks each against the checksum file
-#   (SHA256SUMS, or a *checksums.txt), and checks each one's build
+#   (SHA256SUMS, SHA256SUMS.txt, sha256sums.txt or a *checksums.txt), and checks each one's build
 #   attestation came from OWNER/REPO. --version-cmd must print the tag's version (without the v);
 #   --smoke must exit 0. In both, {dir} is the folder holding the downloaded assets.
 # Exits 1 on the first check that fails, and prints what passed. It never publishes.
@@ -18,8 +18,8 @@ done
 dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
 fail() { echo "FAIL  $*"; exit 1; }
 
-sums=$(gh release view "$tag" -R "$repo" --json assets --jq '.assets[].name' | grep -E '^SHA256SUMS$|checksums\.txt$' | head -1)
-[ -n "$sums" ] || fail "no SHA256SUMS or *checksums.txt in $tag"
+sums=$(gh release view "$tag" -R "$repo" --json assets --jq '.assets[].name' | grep -iE '^sha256sums(\.txt)?$|checksums\.txt$' | head -1)
+[ -n "$sums" ] || fail "no SHA256SUMS, sha256sums.txt or *checksums.txt in $tag"
 gh release download "$tag" -R "$repo" -D "$dir" -p "$sums" -p "${pattern:-*}" || fail "couldn't download the assets of $tag"
 assets=0; for f in "$dir"/*; do [ "${f##*/}" = "$sums" ] || assets=$((assets + 1)); done
 [ $assets -gt 0 ] || fail "no assets matched${pattern:+ --pattern $pattern}, so there's nothing to check"

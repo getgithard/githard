@@ -386,6 +386,11 @@ rc=0; got=$(stub bash skills/releases/verify-release.sh o/r v1.2.0 --pattern jot
 { [ $rc = 0 ] && [ "$(grep -c '^ok' <<<"$got")" = 4 ] && grep -q 'is ready to publish' <<<"$got"; } || { echo "verify-release.sh on a good release: exit $rc, got $got"; fail=1; }
 rc=0; got=$(stub bash skills/releases/verify-release.sh o/r v1.3.0 --version-cmd "sh {dir}/jot" 2>&1) || rc=$?
 { [ $rc = 1 ] && grep -q 'not 1.3.0' <<<"$got"; } || { echo "verify-release.sh missed a wrong version: exit $rc, got $got"; fail=1; }
+# verify-release.sh also finds a lowercase sha256sums.txt.
+mv "$ud/release/checksums.txt" "$ud/release/sha256sums.txt"; fx 'release view' '{"assets":[{"name":"jot"},{"name":"sha256sums.txt"}]}'
+rc=0; got=$(stub bash skills/releases/verify-release.sh o/r v1.2.0 2>&1) || rc=$?
+{ [ $rc = 0 ] && grep -q 'checksums match sha256sums.txt' <<<"$got"; } || { echo "verify-release.sh missed sha256sums.txt: exit $rc, got $got"; fail=1; }
+mv "$ud/release/sha256sums.txt" "$ud/release/checksums.txt"; fx 'release view' '{"assets":[{"name":"jot"},{"name":"checksums.txt"}]}'
 echo tampered >> "$ud/release/jot"
 rc=0; got=$(stub bash skills/releases/verify-release.sh o/r v1.2.0 2>&1) || rc=$?
 { [ $rc = 1 ] && grep -q "checksum doesn't match" <<<"$got"; } || { echo "verify-release.sh missed a bad checksum: exit $rc, got $got"; fail=1; }
