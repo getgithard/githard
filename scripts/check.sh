@@ -70,6 +70,15 @@ s=$(mktemp -d); mkdir "$s/.github"; echo SECURITY > "$s/.github/audit-skip"
 audit=$(cd "$s" && bash "$OLDPWD/skills/repo-setup/audit.sh") || true
 rm -rf "$s"
 grep -q '^skipped  SECURITY$' <<<"$audit" || { echo "audit.sh ignored .github/audit-skip"; fail=1; }
+# An audit-skip line matches an item by its name, the part before ": ", while the item lists details.
+s=$(mktemp -d); mkdir -p "$s/.github/workflows"
+printf 'Actions pinned to full commit SHAs\nworkflows set top-level permissions\n' > "$s/.github/audit-skip"
+printf 'on: push\njobs:\n  t:\n    runs-on: ubuntu-latest\n    steps:\n      - uses: actions/checkout@v4\n' > "$s/.github/workflows/ci.yml"
+audit=$(cd "$s" && bash "$OLDPWD/skills/repo-setup/audit.sh") || true
+rm -rf "$s"
+for item in "Actions pinned to full commit SHAs: actions/checkout@v4" "workflows set top-level permissions: .github/workflows/ci.yml"; do
+  grep -qxF "skipped  $item" <<<"$audit" || { echo "audit-skip didn't match by name: $item"; fail=1; }
+done
 # merge-when-green.sh reruns download flakes and nothing else.
 mwg=skills/merging/merge-when-green.sh
 for log in "curl: (22) The requested URL returned error: 503" "Error: connect ETIMEDOUT 140.82.112.4:443" "fatal: unable to access: Could not resolve host: github.com"; do
