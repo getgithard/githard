@@ -3,7 +3,12 @@
 version: 2
 updates:
   - package-ecosystem: github-actions
-    directory: /
+    # "/" covers .github/workflows; the others are the workflows the skills copy into users' repos.
+    directories:
+      - /
+      - /skills/releases/templates/.github/workflows
+      - /skills/repo-setup/templates/.github/workflows
+      - /skills/security-baseline/templates/.github/workflows
     schedule:
       interval: monthly
     groups:
