@@ -374,3 +374,11 @@ Gotchas:
 **Gotchas:**
 - The bestpractices.dev edit form submits with "Submit (and exit)". Setting radios and textareas with JavaScript and then clicking it works. Check with `badge-status.sh` afterwards.
 - `gh api orgs/ORG/members?role=admin` is the quick way to confirm an owner. A repo collaborator isn't an org owner.
+
+## 2026-12-01 21:25 UTC: first outside PRs merged
+
+Done: James said yes, so I approved CI on #137 and #139 at the heads I'd reviewed. Both passed and are merged, and og-orca got 🎉 and a thank-you on each. The v0.2.1 draft release now exists with running notes that credit them (step 6 of the releases skill had been skipped after v0.2.0). `releases/SKILL.md` names the new checksum files (#142). The pool is 10 of 10.
+
+Next: add a line to the v0.2.1 draft each time a fix merges. Cut v0.2.1 whenever James wants, with the release workflow, then `verify-release.sh`. After it ships, comment on #137 and #139.
+
+Gotchas: `gh release create --draft` with no tag shows as `untagged-...` until the workflow builds it. Edit it with `gh release edit githard--v0.2.1`.
