@@ -3,7 +3,8 @@
 # SPDX-License-Identifier: MIT
 # Check a repo's open issues for the metadata people need to pick one up.
 # Usage: bash issue-health.sh OWNER/REPO [POOL_TARGET]
-# One line per open issue that lacks a type, a milestone, or a "Done when" line.
+# One line per open issue that lacks a type, a milestone, or a "Done when" line, or, when the
+# repo's owner has a project board, a card on one with a Size.
 # Then the pool: open, unassigned issues labelled "good first issue", "help wanted" or "writers wanted"
 # that say "Done when". Below POOL_TARGET (default 10) it says so and exits 1.
 # If GitHub doesn't answer, it says "unknown" and exits 2 rather than reporting a clean repo.
@@ -14,11 +15,27 @@ issues=$(gh issue list -R "$repo" --state open --limit 500 \
   --json number,title,body,milestone,assignees,labels,issueType 2>/dev/null) ||
   { echo "unknown  couldn't list issues for $repo"; exit 2; }
 
+# Board cards for every open issue in one paginated query. An owner with no boards isn't asked for cards.
+q='query($owner:String!,$name:String!,$endCursor:String){repository(owner:$owner,name:$name){
+  owner{...on ProjectV2Owner{projectsV2(first:1){totalCount}}}
+  issues(states:OPEN,first:100,after:$endCursor){pageInfo{hasNextPage endCursor}
+    nodes{number projectItems(first:20){nodes{fieldValueByName(name:"Size"){...on ProjectV2ItemFieldSingleSelectValue{name}}}}}}}}'
+if cards=$(gh api --paginate graphql -F owner="${repo%%/*}" -F name="${repo#*/}" -f query="$q" --jq '.data.repository
+    | if (.owner.projectsV2.totalCount // 0) == 0 then empty else .issues.nodes[]
+      | if (.projectItems.nodes | length) == 0 then "\(.number)\tnot on the board"
+        elif ([.projectItems.nodes[].fieldValueByName.name // empty] | length) == 0 then "\(.number)\tno size"
+        else empty end end' 2>/dev/null); then
+  cards=$(jq -Rn '[inputs | select(length > 0) | split("\t") | {(.[0]): .[1]}] | add // {}' <<<"$cards")
+else
+  echo "unknown  board cards (GitHub didn't answer)"; cards='{}'
+fi
+
 status=0
-lines=$(jq -r '.[] |
+lines=$(jq -r --argjson cards "$cards" '.[] |
   [ (if .issueType == null then "no type" else empty end),
     (if .milestone == null then "no milestone" else empty end),
-    (if ((.body // "") | test("done when"; "i")) then empty else "no \"Done when\"" end) ] as $gaps
+    (if ((.body // "") | test("done when"; "i")) then empty else "no \"Done when\"" end),
+    ($cards[.number | tostring] // empty) ] as $gaps
   | select($gaps | length > 0)
   | "needs    #\(.number) \(.title[0:60])  (\($gaps | join(", ")))"' <<<"$issues")
 [ -n "$lines" ] && { echo "$lines"; status=1; }

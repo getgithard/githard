@@ -36,4 +36,4 @@ Aim for about ten scoped, unassigned issues at any time, so nobody who turns up 
 bash ${CLAUDE_SKILL_DIR}/issue-health.sh OWNER/REPO [POOL_TARGET]
 ```
 
-It lists each open issue that's missing a type, a milestone or "Done when", then counts the pool. Exit 1 means there's work to do. Exit 2 means GitHub didn't answer: report that as unknown, not as healthy. For an existing project, run it first, fix the oldest issues first, then build the pool up to target.
+It lists each open issue that's missing a type, a milestone or "Done when", or, when the owner has a project board, a card on it with a Size. Then it counts the pool. Exit 1 means there's work to do. Exit 2 means GitHub didn't answer: report that as unknown, not as healthy. For an existing project, run it first, fix the oldest issues first, then build the pool up to target.

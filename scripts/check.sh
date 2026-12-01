@@ -460,6 +460,19 @@ fx 'issue list' '[{"number":5,"title":"Fix sync","body":"It breaks.","milestone"
 rc=0; got=$(stub bash skills/issues-and-roadmap/issue-health.sh o/r 2>&1) || rc=$?
 { [ $rc = 1 ] && grep -qxF 'needs    #5 Fix sync  (no type, no milestone, no "Done when")' <<<"$got" &&
   grep -qx 'pool     0 ready to pick up, target 10: scope 10 more' <<<"$got"; } || { echo "issue-health.sh on a bare issue: exit $rc, got $got"; fail=1; }
+# With a board, an issue needs a card on it with a Size. With no board, nobody is asked for one.
+ok='"milestone":{"title":"M1"},"issueType":{"name":"Task"},"assignees":[],"labels":[],"body":"Done when: x"'
+fx 'issue list' "[{\"number\":1,\"title\":\"Sized\",$ok},{\"number\":2,\"title\":\"Off the board\",$ok},{\"number\":3,\"title\":\"Unsized\",$ok}]"
+fx 'graphql' '{"data":{"repository":{"owner":{"projectsV2":{"totalCount":1}},"issues":{"nodes":[{"number":1,"projectItems":{"nodes":[{"fieldValueByName":{"name":"S"}}]}}]}}}}
+{"data":{"repository":{"owner":{"projectsV2":{"totalCount":1}},"issues":{"nodes":[{"number":2,"projectItems":{"nodes":[]}},{"number":3,"projectItems":{"nodes":[{"fieldValueByName":null}]}}]}}}}'
+got=$(stub bash skills/issues-and-roadmap/issue-health.sh o/r 1 2>&1 | grep '^needs') || true
+[ "$got" = 'needs    #2 Off the board  (not on the board)
+needs    #3 Unsized  (no size)' ] || { echo "issue-health.sh board cards: got $got"; fail=1; }
+fx 'graphql' '{"data":{"repository":{"owner":{"projectsV2":{"totalCount":0}},"issues":{"nodes":[{"number":2,"projectItems":{"nodes":[]}}]}}}}'
+got=$(stub bash skills/issues-and-roadmap/issue-health.sh o/r 1 2>&1) || true
+grep -q '^needs' <<<"$got" && { echo "issue-health.sh asked for cards with no board: got $got"; fail=1; }
+rm "$ud/graphql.json"; got=$(stub bash skills/issues-and-roadmap/issue-health.sh o/r 1 2>&1) || true
+grep -qx "unknown  board cards (GitHub didn't answer)" <<<"$got" || { echo "issue-health.sh when the board query fails: got $got"; fail=1; }
 rm -f "$ud/issue_list.json"; rc=0; stub bash skills/issues-and-roadmap/issue-health.sh o/r >/dev/null 2>&1 || rc=$?
 [ $rc = 2 ] || { echo "issue-health.sh when GitHub doesn't answer: exit $rc"; fail=1; }
 # traffic.sh appends a dated total and a line per referrer to the snapshot file.
