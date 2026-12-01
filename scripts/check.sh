@@ -31,6 +31,14 @@ audit=$(cd "$tmp" && bash "$OLDPWD/skills/repo-setup/audit.sh") || true
 grep '^missing' <<<"$audit" && { echo "repo-setup templates fail their own audit"; fail=1; }
 rm -rf "$tmp"
 
+# Template workflows pin the same SHA as this repo's own workflows for any action both use.
+for t in skills/*/templates/.github/workflows/*.yml; do
+  grep -ho 'uses: [^@ ]*@[0-9a-f]\{40\}' "$t" | while read -r _ ref; do
+    own=$(grep -ho "uses: ${ref%@*}@[0-9a-f]\{40\}" .github/workflows/*.yml | head -1)
+    [ -z "$own" ] || [ "$own" = "uses: $ref" ] || echo "$t: $ref differs from .github/workflows (${own#uses: })"
+  done
+done | grep . && fail=1
+
 # Eval cases: each has a tagged prompt and typed graders, and its scaffold runs.
 # The evals themselves need Claude credentials, so they run locally (evals/README.md).
 for d in evals/*/*/; do
