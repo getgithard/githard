@@ -337,3 +337,25 @@ Owed: James has the launch drafts for Show HN, r/ClaudeAI and a short social pos
 Gotchas:
 - Handoff times come from `date -u` or the commit, never a guess.
 - The podman machine is stopped. kcov needs it running: `podman machine start`.
+
+## 2026-12-01 21:00 UTC: starter pool refilled, first outside claims
+
+**Done:**
+- #122 (Dependabot: CodeQL v4.39.5, Scorecard v2.6.0) merged.
+- #123: the security-baseline templates had kept the old pins, so new repos got stale SHAs. Dependabot now watches all three template workflow folders, and `check.sh` fails when a template pins a different SHA than `.github/workflows` for the same action.
+- #134: CONTRIBUTING points at the starter labels instead of the finished plan, and lists `check.sh` and shellcheck. `skills/README.md` now lists `agent-toolkit`.
+- Twelve starter issues, #124 to #133 plus #135 and #136, in the new milestone M7: Starter pool, each with a type, a sized card on the board and "Done when". `issue-health.sh` reports 10 of 10.
+- #59 has a "Done when" list now. Two silver MUSTs are left: `test_statement_coverage80` (met at 90.6%, and only the answer needs entering) and `access_continuity`.
+- Milestone M2 is closed, since all its issues are. M6's description pointed at the removed `docs/on-duty.md` and now says why it was dropped.
+- Traffic: 24 views from 11 people in 14 days, down from 27 from 7 on 18 Nov. Stars are still at 1. No Hacker News or Reddit referrers, so the launch posts don't seem to be up.
+
+**In progress:** @og-orca claimed #129 and #130 two minutes after they were opened. Their history looks like an AI-assisted contributor working across many projects, which CONTRIBUTING allows. Both are assigned and welcomed. When their PRs come, review the diff with `fork-pr-safety` before approving any runs.
+
+**Next:**
+1. Review @og-orca's PRs when they arrive.
+2. #59 needs James: enter `test_statement_coverage80` as Met at https://www.bestpractices.dev/projects/16471, and add a second owner to getgithard.
+3. If the launch posts go up, run `bash skills/growth/traffic.sh getgithard/githard ~/githard-traffic.tsv` a week later.
+
+**Gotchas:**
+- For a directory other than `/`, Dependabot's github-actions ecosystem reads the YAML files in that folder directly. It doesn't look for a `.github/workflows` inside it (dependabot-core `file_fetcher.rb`).
+- Nothing is running in the background.
