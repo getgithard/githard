@@ -33,7 +33,7 @@ while [ $# -gt 0 ]; do
   shift 2
 done
 case $method in squash|merge|rebase) ;; *) echo "--method must be squash, merge or rebase, not $method"; exit 2 ;; esac
-case $timeout_min in ''|*[!0-9]*) echo "--timeout-min must be a whole number of minutes, not $timeout_min"; exit 2 ;; esac
+case $timeout_min in 0) ;; ''|0*|*[!0-9]*) echo "--timeout-min must be a whole number of minutes, not $timeout_min"; exit 2 ;; esac
 
 say() { echo "#$pr: $*"; }
 

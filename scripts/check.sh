@@ -383,6 +383,7 @@ mwg_case 2 "has no value" 31 --method
 mwg_case 2 "unknown option" 31 --colour red
 mwg_case 2 "--method must be squash, merge or rebase" 31 --method sqaush
 mwg_case 2 "--timeout-min must be a whole number" 31 --timeout-min soon
+mwg_case 2 "--timeout-min must be a whole number" 31 --timeout-min 08
 # merge-queue.sh runs them in order and reports both lists.
 rc=0; got=$(stub bash skills/merging/merge-queue.sh o/r 32 33 2>&1) || rc=$?
 { [ $rc = 1 ] && grep -q '^merged: #32$' <<<"$got" && grep -q '^not merged: #33$' <<<"$got"; } ||
