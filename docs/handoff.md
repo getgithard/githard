@@ -461,3 +461,17 @@ The CI `coverage` job failed on main from #157 to #175 (89.59%, then 88.81%, aga
 **Badge:** test_most on bestpractices.dev still says some scripts go untested. That's out of date: check.sh covers every script under skills/, the lowest at 82%, and 94.01% in total. The new wording is ready for James to approve, since it's an edit on his account.
 
 **Next:** merge #189 and #192 once @foothillsdigital approves. Keep the pool at 10.
+
+## 2026-12-02 15:11 UTC: save point before a Claude Code upgrade
+
+**Done:** #189 (@rr-develop, fixes #166) and #192 merged after @foothillsdigital approved them. #189 is in the v0.4.1 draft. James approved the badge updates, and on bestpractices.dev test_most is now Met (passing), with the coverage figures refreshed to 94.01% (silver and gold).
+
+**Open, each waiting on @foothillsdigital's review:**
+- #193: the README says release tags are signed. All five are, and GitHub verifies each one.
+- #194: tests for unanswered.sh's "unknown" paths. The script now lists open issues once, not twice, and scorecard-check.sh's jq lives in a heredoc.
+
+**Waiting on James:**
+- version_tags_signed on the gold page should be Met, with the justification "Every release tag is signed with an SSH key, githard--v0.1.0 to githard--v0.4.0, and GitHub shows each one as Verified: https://github.com/getgithard/githard/tags". His earlier OK covered only the drafted updates, so this needs its own.
+- contributors_unassociated (gold) could be Met: @og-orca has 6 merged PRs and @rr-develop has 3. Only James knows whether they're unassociated with him and @foothillsdigital.
+
+**Next:** merge #193 and #194 once they're approved, and add #194 to the v0.4.1 draft. Keep the pool at 10. On 7 Dec, add the required-approval rule and update two_person_review.

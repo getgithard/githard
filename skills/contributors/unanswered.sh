@@ -46,7 +46,9 @@ read -r -d '' fresh_issues <<'JQ'
 .[] | select(.pull_request == null and .comments == 0
   and .user.type != "Bot" and (.author_association | test($maint) | not)) | [.number, .user.login, .html_url] | @tsv
 JQ
-fresh=$(gh api --paginate "repos/$repo/issues?state=open&per_page=100" 2>/dev/null | jq -r --arg maint "$maint" "$fresh_issues" 2>/dev/null) ||
+# one listing serves both issue checks below
+open_issues=$(gh api --paginate "repos/$repo/issues?state=open&per_page=100" 2>/dev/null) &&
+  fresh=$(jq -r --arg maint "$maint" "$fresh_issues" <<<"$open_issues" 2>/dev/null) ||
   { echo "unknown     couldn't list issues for $repo"; exit 2; }
 while IFS=$'\t' read -r n who url; do
   [ -n "$n" ] || continue
@@ -57,8 +59,7 @@ read -r -d '' commented_issues <<'JQ'
 .[] | select(.pull_request == null and .comments > 0)
   | [.number, .user.type, .author_association, .user.login, .html_url] | @tsv
 JQ
-issues=$(gh api --paginate "repos/$repo/issues?state=open&per_page=100" 2>/dev/null | jq -r "$commented_issues" 2>/dev/null) ||
-  { echo "unknown     couldn't list issues for $repo"; exit 2; }
+issues=$(jq -r "$commented_issues" <<<"$open_issues")
 read -r -d '' last_comment <<'JQ'
 [.[][] | select(.user.type != "Bot")] | last | values | "\(.author_association) \(.user.login) \(.html_url)"
 JQ

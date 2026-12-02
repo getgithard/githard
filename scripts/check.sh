@@ -300,6 +300,17 @@ fx 'repos/o/r/actions/runs/11/approve' '{}'
 # approve-runs.sh --dry-run names the runs and approves none
 : > "$ud/calls"; rc=0; got=$(stub bash skills/fork-pr-safety/approve-runs.sh o/r 9 --head "$H" --dry-run 2>&1) || rc=$?
 { [ $rc = 0 ] && grep -q 'would approve run 11' <<<"$got" && ! grep -q approve "$ud/calls"; } || { echo "approve-runs.sh --dry-run approved runs or didn't list them: exit $rc"; fail=1; }
+# unanswered.sh says unknown and exits 2 when it can't read a PR's replies, the issue list, or an issue's comments
+ua_case() { local want=$1 what=$2 rc=0 got; got=$(stub bash skills/contributors/unanswered.sh o/r --now 2026-11-18 2>&1) || rc=$?
+  { [ $rc = 2 ] && [ "$got" = "$want" ]; } || { echo "unanswered.sh on $what: exit $rc, got '$got'"; fail=1; }; }
+fx 'repos/o/r/issues?state=open&per_page=100' '[]'
+fx 'repos/o/r/pulls?state=open&per_page=100' '[{"number":21,"author_association":"NONE","user":{"login":"sam","type":"User"},"updated_at":"2026-11-17T00:00:00Z","html_url":"p21"}]'
+ua_case "unknown     #21 @sam  couldn't read replies  p21" "unreadable PR replies"
+fx 'repos/o/r/pulls?state=open&per_page=100' '[]'
+fx 'repos/o/r/issues?state=open&per_page=100' 'not json'
+ua_case "unknown     couldn't list issues for o/r" "an issue list that isn't JSON"
+fx 'repos/o/r/issues?state=open&per_page=100' '[{"number":13,"comments":2,"author_association":"NONE","user":{"login":"sam","type":"User"},"html_url":"u13"}]'
+ua_case "unknown     #13  couldn't read comments" "unreadable issue comments"
 # unanswered.sh counts quiet days from --now: 45 days back is 45, a second short of 44 is 43
 fx 'repos/o/r/issues?state=open&per_page=100' '[]'; fx 'repos/o/r/pulls/20/reviews' '[]'
 fx 'repos/o/r/issues/20/comments' '[{"author_association":"MEMBER"}]'
