@@ -90,7 +90,7 @@ while IFS=$'\t' read -r src n target; do
   anchor=""; [[ $target == *'#'* ]] && anchor=${target#*#}
   # #L12 and #L12-L20 point at lines, not headings.
   [[ $anchor =~ ^L[0-9]+(-L[0-9]+)?$ ]] && continue
-  if [ -n "$anchor" ] && [ -f "$file" ] && [[ $file == *.md || $file == *.mdx ]] && ! anchors "$file" | grep -qxF -- "$anchor"; then
+  if [ -n "$anchor" ] && [ -f "$file" ] && [[ $file == *.md || $file == *.mdx ]] && ! anchors "$file" | grep -xF -- "$anchor" >/dev/null; then
     echo "dead     $where  $target (no such heading)"; status=1
   fi
 done <<<"$rel"

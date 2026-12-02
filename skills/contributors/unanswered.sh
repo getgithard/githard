@@ -23,7 +23,7 @@ maint='^(OWNER|MEMBER|COLLABORATOR)$'
 read -r -d '' open_prs <<'JQ'
 .[] | select(.user.type != "Bot" and (.author_association | test($maint) | not)) | [.number, .user.login, .updated_at, .html_url] | @tsv
 JQ
-prs=$(gh api --paginate "repos/$repo/pulls?state=open&per_page=100" | jq -r --arg maint "$maint" "$open_prs") ||
+prs=$(gh api --paginate "repos/$repo/pulls?state=open&per_page=100" | jq -r --arg maint "$maint" "$open_prs" 2>/dev/null) ||
   { echo "unknown  couldn't list PRs for $repo"; exit 2; }
 # No open PRs is fine, but only if the repo answers; the issue check below still runs.
 [ -z "$prs" ] && { gh api "repos/$repo" --jq .full_name >/dev/null 2>&1 || { echo "unknown  no answer for $repo"; exit 2; }; }

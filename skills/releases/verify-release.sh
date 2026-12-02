@@ -22,7 +22,7 @@ names=$(gh release view "$tag" -R "$repo" --json assets --jq '.assets[].name')
 sums=$(grep -iE '^sha256sums(\.txt)?$|checksums\.txt$' <<<"$names" | head -1)
 [ -n "$sums" ] || fail "no SHA256SUMS, sha256sums.txt or *checksums.txt in $tag"
 # The attestation bundle that releases.yml attaches, if this release has one.
-bundle=$(grep -x attestation.sigstore.json <<<"$names")
+bundle=$(grep -xF attestation.sigstore.json <<<"$names")
 gh release download "$tag" -R "$repo" -D "$dir" -p "$sums" -p "${pattern:-*}" ${bundle:+-p "$bundle"} || fail "couldn't download the assets of $tag"
 # The checksum file and the release's attestation bundle vouch for the assets, and so does a
 # signature next to the file it signs (jot.sig for jot). Anything else, whatever its name, is an
