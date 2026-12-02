@@ -69,7 +69,7 @@ while [ "$(date +%s)" -lt "$deadline" ]; do
   runs=$(gh api "repos/$repo/commits/$head/check-runs?per_page=100" \
     --jq '.check_runs[] | [.name, .status, (.conclusion // "-"), ([.details_url // "" | capture("/actions/runs/(?<id>[0-9]+)").id] | first // "-"), .id] | @tsv' 2>/dev/null) ||
     { sleep 30; continue; }
-  pending=0; failed=""; failed_runs=""; waiting=""
+  pending=0; failed=""; failed_runs=""; waiting=""; done_runs=""; live_runs=""
   names=$(printf '%s\n%s' "$required" "$(cut -f1 <<<"$runs")" | sed '/^$/d' | sort -u)
   while read -r name; do
     [ -n "$name" ] || continue
@@ -85,10 +85,13 @@ while [ "$(date +%s)" -lt "$deadline" ]; do
       *) pending=1; waiting="$waiting $name"
         # GitHub sometimes leaves a check in_progress after its run has finished. Say so once, with the fix.
         run=$(cut -f4 <<<"$row")
-        if [ -n "$row" ] && [ "$run" != - ] && [[ " $stuck " != *" $name "* ]] &&
-          [ "$(gh api "repos/$repo/actions/runs/$run" --jq .status 2>/dev/null)" = completed ]; then
-          stuck="$stuck $name"
-          say "$name looks stuck: its run finished, but the check still says $(cut -f2 <<<"$row"). Rerun that one job: gh run rerun --job $(cut -f5 <<<"$row") -R $repo"
+        # A matrix shares one run, so ask about each run once a pass, not once a job.
+        if [ -n "$row" ] && [ -n "$run" ] && [ "$run" != - ] && [[ " $stuck " != *" $name "* ]]; then
+          if [[ " $live_runs " != *" $run "* ]] && [[ " $done_runs " != *" $run "* ]]; then
+            if [ "$(gh api "repos/$repo/actions/runs/$run" --jq .status 2>/dev/null)" = completed ]; then done_runs="$done_runs $run"; else live_runs="$live_runs $run"; fi
+          fi
+          [[ " $done_runs " == *" $run "* ]] && stuck="$stuck $name" &&
+            say "$name looks stuck: its run finished, but the check still says $(cut -f2 <<<"$row"). Rerun that one job: gh run rerun --job $(cut -f5 <<<"$row") -R $repo"
         fi ;;
     esac
   done <<<"$names"
