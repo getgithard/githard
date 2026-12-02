@@ -433,3 +433,13 @@ The CI `coverage` job failed on main from #157 to #175 (89.59%, then 88.81%, aga
 **Also done:** @rr-develop's #177 (org-audit.sh `--skip` by name, fixes #155) is merged and thanked. The v0.4.0 draft has 11 entries. The pool is at 11.
 
 **Waiting on James:** whether `coverage` becomes a required check in main's ruleset (a ruleset change), and the go-ahead for v0.4.0.
+
+## 2026-12-02 05:45 UTC: githard v0.4.0 shipped
+
+**Done:** v0.4.0 is published as Latest, with 13 entries. Before tagging, the evals for docs-honesty, merging, releases, issues-and-roadmap and org-setup all passed with GitHard. One `starter-issue` run first wrote "run the test suite" instead of a command, which #182 fixed, and the rerun passed. It's the first release with `attestation.sigstore.json` attached. verify-release.sh's bundle check passed on it, and a local rebuild gives the same SHA-256. Every PR in it has a "shipped" comment. The README and ROADMAP (#184), githard.dev and the docs pages for docs-honesty, releases, merging and org-setup (githard-site#17) cover it, and both sites are live. The v0.4.1 draft is started.
+
+**Ruleset:** James approved it, and `coverage` is now a required check on main, next to `check` and `dco`. Nothing else changed.
+
+**Contributors:** @rr-develop's #177 and #181 are merged. #181 moved the audit-docs.sh and unanswered.sh programs into heredocs, and coverage is 93.97%. The pool is at 10.
+
+**Next:** confirm Scorecard's Signed-Releases check sees the bundle after its next run. Keep the pool at 10, and add merged changes to the v0.4.1 draft. From 7 Dec, @foothillsdigital reviews every PR, and main's ruleset gets one required approval.
