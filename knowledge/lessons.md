@@ -14,6 +14,7 @@ These are field notes, not finished skill text. When a skill uses one, it should
 ## Repo setup
 
 - **Main is PR-only from day one.** Use a ruleset with required status checks and sign-off (DCO). Don't require the branch to be up to date with main: every merge would restart the next PR's CI, and a queue of ten PRs can take six hours.
+- **Check what a coverage tool counts before trusting its number.** kcov counted every line of a multi-line jq or awk program as a statement, while bash reports the command on its last line only, so tested code read as half covered. Moving the programs into heredocs fixed the measurement without changing what ran.
 - **Pin every GitHub Action to a full commit SHA**, with the version in a comment. Use Dependabot grouped monthly so updates don't flood the queue.
 - **Community files on every repo:** README, LICENSE, CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue and PR templates, CODEOWNERS. An org's public `.github` repo gives default community files to every repo that lacks its own, and its `profile/README.md` is the org's front page.
 - **New repos start with no ruleset and with private vulnerability reporting off.** Turn both on as part of creating a repo, not later.
@@ -47,6 +48,7 @@ These are field notes, not finished skill text. When a skill uses one, it should
 ## Merging
 
 - **Merge with a script that waits for every required check on the PR's current head**, using the list of required checks from that repo's ruleset. A hard-coded list made other repos' PRs wait out a one-hour timeout.
+- **A red optional check is still red.** A coverage gate that the ruleset didn't require failed for 14 merges in a row, because the merge script only waited on required checks, and hand merges didn't look either. Wait for every check that runs, and make any check you'd act on a required one.
 - **Merge one PR at a time, and ride out CI flakes:** rerun only the failed jobs when every failure is a download that failed (a 5xx, a timeout or a reset), up to a limit. Anything else is a real failure.
 - **Mind the API limit.** GitHub allows 5,000 GraphQL requests an hour, shared by every tool. Eleven merge jobs polling at once used it up, and loops that read a PR's state then got an empty answer and exited as if the PR were done. Run merges in one serial runner, and treat an empty answer as "unknown".
 - **Never edit a running shell script.** Bash reads it as it runs. Write a new copy and move it into place.
