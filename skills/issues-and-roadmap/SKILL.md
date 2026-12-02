@@ -22,7 +22,7 @@ Each one gets a type (`gh issue edit <N> --type Bug|Feature|Task`), a milestone,
 
 ## Issues for newcomers
 
-Start from `${CLAUDE_SKILL_DIR}/templates/starter-issue.md`. A starter issue names the files to change, says how to test, gives "Done when", and says which files to stay out of. Label it `good first issue` or `help wanted`.
+Start from `${CLAUDE_SKILL_DIR}/templates/starter-issue.md`. A starter issue names the files to change, says how to test, gives "Done when", and says which files to stay out of. "How to test" is an exact command a newcomer can paste, never "run the tests". If you can't see the repo, write the likely one (`npm test -- list`) and tell the maintainer it's a guess to check. Label it `good first issue` or `help wanted`.
 
 For docs, use a `writers wanted` label. Writers are rarer on GitHub than developers. Say plainly that the work is volunteer, and never hint at pay.
 
