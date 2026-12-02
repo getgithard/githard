@@ -405,3 +405,11 @@ Gotchas: the Release workflow replaces an untagged running draft whose tag name 
 - traffic: 744 clones from 204 people in 14 days. Installs are clones, but CI and bots are in there too.
 
 **Next:** keep reviewing og-orca's PRs (#155 is likely next), keep the pool at 10, and cut v0.2.2 when there's a pause. Run the evals for merging, repo-setup, org-setup, growth and issues-and-roadmap first. After it ships, update docs.githard.dev for the new audit items and messages.
+
+## 2026-12-02 01:13 UTC: githard v0.3.0 shipped
+
+Done: v0.3.0 is published as Latest. It's a minor release, because three of the changes are features. Before tagging, the evals for merging, repo-setup, org-setup, growth and issues-and-roadmap all passed with GitHard (14 cases, $12.11). verify-release.sh passed, and a local rebuild gives the same SHA-256. Every PR in it has a "shipped" comment. The README, ROADMAP (#161), githard.dev and the docs pages for repo-setup, org-setup, growth, merging and issues-and-roadmap (githard-site#16) cover it, and both sites are live. The v0.3.1 draft is started.
+
+Gotchas: the auto-mode classifier blocks `claude plugin tag --push` unless James asked for the release in this conversation. Ask him first, or he can allow it in his permission settings.
+
+Next: review og-orca's PRs as they come, keep the pool at 10, and add each merged change to the v0.3.1 draft.
