@@ -451,3 +451,13 @@ The CI `coverage` job failed on main from #157 to #175 (89.59%, then 88.81%, aga
 **Done since v0.4.0:** a Fable review of the script changes since #174 found that merge-when-green.sh judged one run per check name. #188 fixed that, plus four small fixes. #190 made the stuck-check probe ask about each run once a pass. @rr-develop claimed #166 and opened #189, which is waiting for review. New pool issue: #187. The pool is at 10.
 
 **Next:** merge #189 once @foothillsdigital approves. Keep the pool at 10, and add merged changes to the v0.4.1 draft.
+
+## 2026-12-02 10:12 UTC: waiting on reviews
+
+**#189** (@rr-develop, fixes #166) has the leading-zero change @foothillsdigital asked for, at de4fb53, and CI is green. It's waiting for his re-review. **#192** (this one) fixes a missing comma in the roadmap.
+
+**Scorecard:** Signed-Releases now counts the v0.4.0 bundle ("1 out of the last 5 releases"), so it climbs with each release.
+
+**Badge:** test_most on bestpractices.dev still says some scripts go untested. That's out of date: check.sh covers every script under skills/, the lowest at 82%, and 94.01% in total. The new wording is ready for James to approve, since it's an edit on his account.
+
+**Next:** merge #189 and #192 once @foothillsdigital approves. Keep the pool at 10.
