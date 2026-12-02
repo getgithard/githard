@@ -88,7 +88,7 @@ for log in "AssertionError: expected 3 to equal 4" "npm ERR! Missing script: tes
   [ "$(echo "$log" | bash $mwg --classify)" = real ] || { echo "merge-when-green.sh called a real failure a flake: $log"; fail=1; }
 done
 # audit-docs.sh ignores URLs inside code: they're examples.
-s=$(mktemp -d); printf '```\nhttps://example.invalid/x\n```\nSee `https://example.invalid/y`.\n' > "$s/a.md"
+s=$(mktemp -d); printf '```\nhttps://example.invalid/x\n```\nSee `https://example.invalid/y`.\n- item\n  ```\n  https://example.invalid/z\n  ```\n~~~\nhttps://example.invalid/w\n~~~\n' > "$s/a.md"
 [ -z "$(bash skills/docs-honesty/audit-docs.sh "$s" 2>&1)" ] || { echo "audit-docs.sh checked URLs inside code"; fail=1; }
 rm -rf "$s"
 
@@ -107,6 +107,42 @@ rc=0; got=$(bash skills/docs-honesty/audit-docs.sh "$s" --no-links 2>&1) || rc=$
 { [ $rc = 1 ] && [ "$(grep -c '^dead' <<<"$got")" = 3 ] && grep -q 'b.md#gone (no such heading)' <<<"$got" &&
   grep -q '#missing (no such heading)' <<<"$got" && grep -q 'b.md#not-a-heading (no such heading)' <<<"$got"; } ||
   { echo "audit-docs.sh anchors: exit $rc, got $got"; fail=1; }
+# audit-docs.sh treats indented and ~~~ fences as code: no links checked, no headings collected, commands still read.
+s=$(mktemp -d)
+printf '%s\n' '- item' '  ```' '  [fenced](nope.md)' '  ## Not a heading' '  $ jot push' '  ```' '~~~' '[tilde](nope2.md)' '## Nor this' 'jot sync' '~~~' \
+  '[a](#not-a-heading) [b](#nor-this)' > "$s/a.md"
+rc=0; got=$(bash skills/docs-honesty/audit-docs.sh "$s" --no-links --tool jot --help-cmd "printf list" 2>&1) || rc=$?; rm -rf "$s"
+{ [ $rc = 1 ] && [ "$(grep -c '^dead' <<<"$got")" = 2 ] && grep -q '#not-a-heading (no such heading)' <<<"$got" && grep -q '#nor-this (no such heading)' <<<"$got" &&
+  grep -q 'a.md:5  .jot push. isn.t in the help' <<<"$got" && grep -q 'a.md:10  .jot sync. isn.t in the help' <<<"$got"; } ||
+  { echo "audit-docs.sh fences: exit $rc, got $got"; fail=1; }
+# audit-docs.sh slugs a heading that holds a link by the link's text, as GitHub does.
+s=$(mktemp -d); printf '%s\n' '## [Install](https://x.example) now' '## Run `jot` with [the docs](b.md) open' > "$s/b.md"
+printf '%s\n' '[a](b.md#install-now) [b](b.md#run-jot-with-the-docs-open) [c](b.md#installhttpsxexample-now)' > "$s/a.md"
+rc=0; got=$(bash skills/docs-honesty/audit-docs.sh "$s" --no-links 2>&1) || rc=$?; rm -rf "$s"
+{ [ $rc = 1 ] && [ "$(grep -c '^dead' <<<"$got")" = 1 ] && grep -q 'b.md#installhttpsxexample-now (no such heading)' <<<"$got"; } ||
+  { echo "audit-docs.sh headings with links: exit $rc, got $got"; fail=1; }
+# audit-docs.sh counts setext headings and HTML name= and id= attributes as anchors.
+s=$(mktemp -d); printf '%s\n' 'Setup guide' '===========' '' 'Second part' '---' '' 'Plain text.' '' '---' '' '<a name="old-name"></a>' \
+  '<h3 align="center" id="custom">X</h3>' "<a id='single'></a>" '`<a id="in-code">`' > "$s/b.md"
+printf '%s\n' '[a](b.md#setup-guide) [b](b.md#second-part) [c](b.md#old-name) [d](b.md#custom) [e](b.md#single) [f](b.md#plain-text) [g](b.md#in-code)' > "$s/a.md"
+rc=0; got=$(bash skills/docs-honesty/audit-docs.sh "$s" --no-links 2>&1) || rc=$?; rm -rf "$s"
+{ [ $rc = 1 ] && [ "$(grep -c '^dead' <<<"$got")" = 2 ] && grep -q 'b.md#plain-text (no such heading)' <<<"$got" && grep -q 'b.md#in-code (no such heading)' <<<"$got"; } ||
+  { echo "audit-docs.sh setext and HTML anchors: exit $rc, got $got"; fail=1; }
+# audit-docs.sh reads %20, <angle bracket> targets and one level of (parentheses), and leaves #L12 line anchors alone.
+s=$(mktemp -d); printf '# X\n' > "$s/b.md"; touch "$s/my file.md" "$s/a(1).md"
+printf '%s\n' '[a](my%20file.md) [b](<my file.md>) [c](b.md#L12) [d](b.md#L3-L9) [e](a(1).md) (see [f](b.md)) [g](<gone file.md>) [h](b.md#L12x)' > "$s/a.md"
+rc=0; got=$(bash skills/docs-honesty/audit-docs.sh "$s" --no-links 2>&1) || rc=$?; rm -rf "$s"
+{ [ $rc = 1 ] && [ "$(grep -c '^dead' <<<"$got")" = 2 ] && grep -q 'a.md:1  gone file.md (no such file)' <<<"$got" && grep -q 'b.md#L12x (no such heading)' <<<"$got"; } ||
+  { echo "audit-docs.sh link targets: exit $rc, got $got"; fail=1; }
+# audit-docs.sh keeps the file and line right when a path has a colon in it.
+s=$(mktemp -d); mkdir "$s/a:b"; printf '%s\n' '[gone](gone.md)' '```' 'jot sync' '```' > "$s/a:b/a.md"
+rc=0; got=$(bash skills/docs-honesty/audit-docs.sh "$s" --no-links --tool jot --help-cmd "printf list" 2>&1) || rc=$?; rm -rf "$s"
+{ [ $rc = 1 ] && [ "$(wc -l <<<"$got")" -eq 2 ] && grep -q 'a:b/a.md:1  gone.md (no such file)' <<<"$got" && grep -q 'a:b/a.md:3  .jot sync. isn.t in the help' <<<"$got"; } ||
+  { echo "audit-docs.sh paths with a colon: exit $rc, got $got"; fail=1; }
+# audit-docs.sh given one file reports each finding once.
+s=$(mktemp -d); echo '[gone](gone.md)' > "$s/a.md"
+rc=0; got=$(bash skills/docs-honesty/audit-docs.sh "$s/a.md" --no-links 2>&1) || rc=$?; rm -rf "$s"
+{ [ $rc = 1 ] && [ "$(grep -c '^dead' <<<"$got")" = 1 ]; } || { echo "audit-docs.sh single file: exit $rc, got $got"; fail=1; }
 # audit-docs.sh flags a subcommand and a flag the help text doesn't list, and passes the ones it does.
 s=$(mktemp -d); mkdir "$s/docs"
 printf '```sh\n$ jot list --json\njot sync --watch\n```\n' > "$s/docs/usage.md"
