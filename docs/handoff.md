@@ -475,3 +475,15 @@ The CI `coverage` job failed on main from #157 to #175 (89.59%, then 88.81%, aga
 - contributors_unassociated (gold) could be Met: @og-orca has 6 merged PRs and @rr-develop has 3. Only James knows whether they're unassociated with him and @foothillsdigital.
 
 **Next:** merge #193 and #194 once they're approved, and add #194 to the v0.4.1 draft. Keep the pool at 10. On 7 Dec, add the required-approval rule and update two_person_review.
+
+## 2026-12-02 15:35 UTC: pool topped up
+
+**Merged:** #193 (release tags are signed and verified) and #194 (unanswered.sh's error paths), both approved by @foothillsdigital with CI green.
+
+**Contributors:** @rr-develop claimed #133 and is assigned, with a pointer to the five scripts that don't use the four statuses.
+
+**Pool:** back at 10 with #195, a real gap: `audit.sh` calls Dependabot alerts `missing` when GitHub doesn't answer, not only on a 404. It's on the board, sized S.
+
+**Still waiting:** James's approval of the new test_most wording on bestpractices.dev, and the ruleset's approval rule on 7 Dec.
+
+**Next:** review #133 when it comes in. No M1 to M5 issue is left that GitHard can do alone.
