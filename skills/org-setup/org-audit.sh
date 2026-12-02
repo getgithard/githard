@@ -14,8 +14,8 @@ skips=""
 while [ $# -gt 0 ]; do case $1 in --skip) skips+="$2"$'\n'; shift 2 ;; *) echo "unknown option $1"; exit 2 ;; esac; done
 missing=0
 report() {
-  local state=$1
-  [ "$state" = missing ] && grep -qxF "$2" <<<"$skips" && state=skipped
+  local state=$1 name=${2%% (*}
+  [ "$state" = missing ] && { grep -qxF "$2" <<<"$skips" || grep -qxF "$name" <<<"$skips"; } && state=skipped
   printf '%-8s %s\n' "$state" "$2"; [ "$state" = missing ] && missing=1; return 0
 }
 yes_no() { case $2 in true) report ok "$1" ;; false) report missing "$1" ;; *) report unknown "$1 (owner only)" ;; esac; }

@@ -437,6 +437,12 @@ grep -qx 'ok       two or more owners' <<<"$got" || { echo "org-audit.sh with tw
 fx 'orgs/o/members?role=admin&per_page=100' '[{"login":"a"}]'
 rc=0; got=$(stub bash skills/org-setup/org-audit.sh o --skip "verified domain" 2>&1) || rc=$?
 { [ $rc = 1 ] && grep -qx 'missing  two or more owners (1)' <<<"$got"; } || { echo "org-audit.sh with one owner: exit $rc, got $got"; fail=1; }
+rc=0; got=$(stub bash skills/org-setup/org-audit.sh o --skip "verified domain" --skip "two or more owners" 2>&1) || rc=$?
+{ [ $rc = 0 ] && grep -qx 'skipped  two or more owners (1)' <<<"$got"; } || { echo "org-audit.sh --skip by name: exit $rc, got $got"; fail=1; }
+fx 'orgs/w' '{"name":"W","description":"d","blog":"https://w.example","email":"hi@w.example","is_verified":true,"two_factor_requirement_enabled":true,"web_commit_signoff_required":true,"default_repository_permission":"write"}'
+fx 'user/memberships/orgs/w' '{"state":"active","role":"member"}'; fx 'orgs/w/members?role=admin&per_page=100' '[{"login":"a"},{"login":"b"}]'
+rc=0; got=$(stub bash skills/org-setup/org-audit.sh w --skip "members get read access by default" 2>&1) || rc=$?
+grep -qx 'skipped  members get read access by default (it'"'"'s write)' <<<"$got" || { echo "org-audit.sh --skip of the write default: got $got"; fail=1; }
 for c in '[{"login":"a"}][{"login":"b"}]|ok       two or more owners' '[]|unknown  two or more owners (members only)'; do
   fx 'orgs/o/members?role=admin&per_page=100' "${c%%|*}"
   got=$(stub bash skills/org-setup/org-audit.sh o 2>&1) || true
