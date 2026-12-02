@@ -321,6 +321,11 @@ rc=0; got=$(stub bash skills/merging/merge-queue.sh o/r 32 33 2>&1) || rc=$?
 { [ $rc = 1 ] && grep -q '^merged: #32$' <<<"$got" && grep -q '^not merged: #33$' <<<"$got"; } ||
   { echo "merge-queue.sh: exit $rc, got $got"; fail=1; }
 rc=0; stub bash skills/merging/merge-queue.sh o/r >/dev/null 2>&1 || rc=$?; [ $rc = 2 ] || { echo "merge-queue.sh with no PRs: exit $rc"; fail=1; }
+# merge-queue.sh hands --method and --timeout-min to every merge, and won't take a flag value as a PR.
+: > "$ud/calls"; rc=0; stub bash skills/merging/merge-queue.sh o/r --method rebase --timeout-min 5 31 >/dev/null 2>&1 || rc=$?
+{ [ $rc = 0 ] && grep -q '^pr merge 31 -R o/r --rebase' "$ud/calls"; } || { echo "merge-queue.sh --method rebase: exit $rc, calls: $(grep 'pr merge' "$ud/calls")"; fail=1; }
+for c in "--method 31" "--timeout-min" "31 --colour" "abc"; do rc=0; read -ra a <<<"$c"; stub bash skills/merging/merge-queue.sh o/r "${a[@]}" >/dev/null 2>&1 || rc=$?
+  [ $rc = 2 ] || { echo "merge-queue.sh $c: exit $rc, wanted 2"; fail=1; }; done
 
 # ai-policy-check.sh prints the lines that mention AI, and never reads silence as permission.
 fx 'repos/o/r/contents/CONTRIBUTING.md' $'# Contributing\nRun the tests.\nAI-generated code must be disclosed in the PR.'

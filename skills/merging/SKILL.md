@@ -28,6 +28,7 @@ Exit 0 means merged. Exit 1 means a real failure or a timeout. Exit 2 means it r
 
 ```sh
 bash ${CLAUDE_SKILL_DIR}/merge-queue.sh OWNER/REPO 41 42 43
+bash ${CLAUDE_SKILL_DIR}/merge-queue.sh OWNER/REPO --method rebase --timeout-min 90 41 42 43
 ```
 
 One runner, one PR at a time, in the order you give. Never start several merge loops at once. GitHub allows 5,000 API requests an hour, shared by every tool on your token, and parallel pollers use it up together. Both scripts wait when fewer than 200 requests are left.
