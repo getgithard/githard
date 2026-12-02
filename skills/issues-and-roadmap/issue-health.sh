@@ -20,14 +20,16 @@ q='query($owner:String!,$name:String!,$endCursor:String){repository(owner:$owner
   owner{...on ProjectV2Owner{projectsV2(first:1){totalCount}}}
   issues(states:OPEN,first:100,after:$endCursor){pageInfo{hasNextPage endCursor}
     nodes{number projectItems(first:20){nodes{fieldValueByName(name:"Size"){...on ProjectV2ItemFieldSingleSelectValue{name}}}}}}}}'
-if cards=$(gh api --paginate graphql -F owner="${repo%%/*}" -F name="${repo#*/}" -f query="$q" --jq '.data.repository
+board_unknown=0
+if cards=$(gh api --paginate graphql -f owner="${repo%%/*}" -f name="${repo#*/}" -f query="$q" --jq '.data.repository
     | if (.owner.projectsV2.totalCount // 0) == 0 then empty else .issues.nodes[]
       | if (.projectItems.nodes | length) == 0 then "\(.number)\tnot on the board"
         elif ([.projectItems.nodes[].fieldValueByName.name // empty] | length) == 0 then "\(.number)\tno size"
         else empty end end' 2>/dev/null); then
   cards=$(jq -Rn '[inputs | select(length > 0) | split("\t") | {(.[0]): .[1]}] | add // {}' <<<"$cards")
 else
-  echo "unknown  board cards (GitHub didn't answer)"; cards='{}'
+  echo "unknown  board cards (GitHub didn't answer: the token may need read:project, gh auth refresh -s read:project)"
+  cards='{}'; board_unknown=1
 fi
 
 status=0
@@ -48,4 +50,6 @@ if [ "$pool" -lt "$target" ]; then
 else
   echo "pool     $pool ready to pick up, target $target"
 fi
+# Couldn't see the board and found nothing else: that's unknown, never a clean bill.
+[ $status = 0 ] && [ $board_unknown = 1 ] && exit 2
 exit $status

@@ -287,6 +287,7 @@ for c in ":0" "--min 7:0" "--min 7.5:1" "--min 10:1" "--min ten:2" "--min 11:2" 
   [ $rc = "${c##*:}" ] || { echo "scorecard-check.sh ${c%:*} on 7.3: exit $rc, wanted ${c##*:}"; fail=1; }
 done
 # issue-health.sh counts a writers-wanted issue toward the pool
+fx 'graphql' '{"data":{"repository":{"owner":{"projectsV2":{"totalCount":0}}}}}'
 fx 'issue list' '[{"number":3,"title":"Write the sync page","body":"Done when: it ships","milestone":{"title":"M1"},"issueType":{"name":"Task"},"assignees":[],"labels":[{"name":"writers wanted"}]}]'
 stub bash skills/issues-and-roadmap/issue-health.sh o/r 1 2>&1 | grep -qx 'pool     1 ready to pick up, target 1' ||
   { echo "issue-health.sh didn't count a writers-wanted issue in the pool"; fail=1; }
@@ -298,22 +299,22 @@ mwg_case() {
   local want_rc=$1 want=$2; shift 2; rc=0; got=$(stub bash $mwg o/r "$@" 2>&1) || rc=$?
   { [ $rc = "$want_rc" ] && grep -q "$want" <<<"$got"; } || { echo "merge-when-green.sh $*: exit $rc, wanted $want_rc and '$want', got: $got"; fail=1; }
 }
-pr 31 false open "$B"; runs "$B" success x/runs/5
+pr 31 false open "$B"; runs "$B" success https://github.com/o/r/actions/runs/5
 mwg_case 0 "green on bbbbbbb, merging" 31 --require ci --method squash
 pr 32 true closed "$B"; mwg_case 0 "already merged" 32
 pr 33 false closed "$B"; mwg_case 1 "closed without merging" 33
 pr 34 false open "$B"; mwg_case 2 "head moved" 34 --head "$A"
-C=$(printf 'c%.0s' {1..40}); pr 35 false open "$C"; runs "$C" failure x/runs/6
+C=$(printf 'c%.0s' {1..40}); pr 35 false open "$C"; runs "$C" failure https://github.com/o/r/actions/runs/6
 fx 'run view' 'AssertionError: expected 3 to equal 4'; mwg_case 1 "real failure in: ci" 35
 fx 'run view' 'curl: (22) The requested URL returned error: 503'; fx 'run rerun' '{}'
 mwg_case 1 "still failing after 2 reruns: ci" 35
-D=$(printf 'd%.0s' {1..40}); pr 36 false open "$D"; runs "$D" failure https://ci.example/build/1
+D=$(printf 'd%.0s' {1..40}); pr 36 false open "$D"; runs "$D" failure https://ci.example/runs/1
 mwg_case 1 "not a GitHub Actions run" 36
 mwg_case 1 "timed out after 0 minutes" 31 --timeout-min 0
 # A check left in_progress after its run finished is named once, with the job rerun, and never merged.
 # date jumps 31 seconds a call here, so the one-minute timeout passes in a few loops.
 E=$(printf 'e%.0s' {1..40}); pr 37 false open "$E"; fx 'repos/o/r/actions/runs/7' '{"status":"completed"}'
-fx "repos/o/r/commits/$E/check-runs?per_page=100" '{"check_runs":[{"name":"ci","status":"in_progress","conclusion":null,"details_url":"x/runs/7","id":777}]}'
+fx "repos/o/r/commits/$E/check-runs?per_page=100" '{"check_runs":[{"name":"ci","status":"in_progress","conclusion":null,"details_url":"https://github.com/o/r/actions/runs/7","id":777}]}'
 mkdir -p "$ud/clock"; echo 0 > "$ud/tick"
 printf '#!/bin/sh\n[ "$1" = +%%s ] || exec /bin/date "$@"\nn=$(cat "%s/tick"); echo $((n + 31)) > "%s/tick"; echo $((1000000 + n))\n' "$ud" "$ud" > "$ud/clock/date"; chmod +x "$ud/clock/date"
 : > "$ud/calls"; rc=0; got=$(GH_FIXTURES=$ud PATH="$ud/clock:$ud/bin:$PATH" bash $mwg o/r 37 --require ci --timeout-min 1 2>&1) || rc=$?
@@ -331,6 +332,9 @@ rc=0; stub bash skills/merging/merge-queue.sh o/r >/dev/null 2>&1 || rc=$?; [ $r
 # merge-queue.sh hands --method and --timeout-min to every merge, and won't take a flag value as a PR.
 : > "$ud/calls"; rc=0; stub bash skills/merging/merge-queue.sh o/r --method rebase --timeout-min 5 31 >/dev/null 2>&1 || rc=$?
 { [ $rc = 0 ] && grep -q '^pr merge 31 -R o/r --rebase' "$ud/calls"; } || { echo "merge-queue.sh --method rebase: exit $rc, calls: $(grep 'pr merge' "$ud/calls")"; fail=1; }
+# ...and --timeout-min too: PR 37's check never finishes, and the fast clock makes one minute pass.
+echo 0 > "$ud/tick"; got=$(GH_FIXTURES=$ud PATH="$ud/clock:$ud/bin:$PATH" bash skills/merging/merge-queue.sh o/r --timeout-min 1 37 2>&1) || true
+grep -q 'timed out after 1 minute,' <<<"$got" || { echo "merge-queue.sh didn't pass --timeout-min on: $got"; fail=1; }
 for c in "--method 31" "--timeout-min" "31 --colour" "abc"; do rc=0; read -ra a <<<"$c"; stub bash skills/merging/merge-queue.sh o/r "${a[@]}" >/dev/null 2>&1 || rc=$?
   [ $rc = 2 ] || { echo "merge-queue.sh $c: exit $rc, wanted 2"; fail=1; }; done
 
@@ -450,7 +454,12 @@ echo '{}' > "$ud/release/attestation.sigstore.json"; : > "$ud/calls"
 rc=0; got=$(stub bash skills/releases/verify-release.sh o/r v1.2.0 2>&1) || rc=$?
 { [ $rc = 0 ] && grep -q 'attestation verify .*/jot ' "$ud/calls" && ! grep -q 'attestation verify .*sigstore' "$ud/calls"; } ||
   { echo "verify-release.sh with a bundle asset: exit $rc, got $got"; fail=1; }
-rm "$ud/release/attestation.sigstore.json"
+# A signature-looking file with nothing beside it to sign is an asset like any other.
+echo '{}' > "$ud/release/jot.sig"; echo x > "$ud/release/installer.pem"; : > "$ud/calls"
+stub bash skills/releases/verify-release.sh o/r v1.2.0 >/dev/null 2>&1 || true
+{ grep -q 'attestation verify .*/installer.pem ' "$ud/calls" && ! grep -q 'attestation verify .*/jot.sig ' "$ud/calls"; } ||
+  { echo "verify-release.sh exempted the wrong files: $(grep 'attestation verify' "$ud/calls")"; fail=1; }
+rm "$ud/release/attestation.sigstore.json" "$ud/release/jot.sig" "$ud/release/installer.pem"
 rc=0; got=$(stub bash skills/releases/verify-release.sh o/r v1.3.0 --version-cmd "sh {dir}/jot" 2>&1) || rc=$?
 { [ $rc = 1 ] && grep -q 'not 1.3.0' <<<"$got"; } || { echo "verify-release.sh missed a wrong version: exit $rc, got $got"; fail=1; }
 # verify-release.sh also finds a lowercase sha256sums.txt.
@@ -497,8 +506,8 @@ needs    #3 Unsized  (no size)' ] || { echo "issue-health.sh board cards: got $g
 fx 'graphql' '{"data":{"repository":{"owner":{"projectsV2":{"totalCount":0}},"issues":{"nodes":[{"number":2,"projectItems":{"nodes":[]}}]}}}}'
 got=$(stub bash skills/issues-and-roadmap/issue-health.sh o/r 1 2>&1) || true
 grep -q '^needs' <<<"$got" && { echo "issue-health.sh asked for cards with no board: got $got"; fail=1; }
-rm "$ud/graphql.json"; got=$(stub bash skills/issues-and-roadmap/issue-health.sh o/r 1 2>&1) || true
-grep -qx "unknown  board cards (GitHub didn't answer)" <<<"$got" || { echo "issue-health.sh when the board query fails: got $got"; fail=1; }
+rm "$ud/graphql.json"; rc=0; got=$(stub bash skills/issues-and-roadmap/issue-health.sh o/r 0 2>&1) || rc=$?
+{ [ $rc = 2 ] && grep -q "^unknown  board cards (GitHub didn't answer" <<<"$got"; } || { echo "issue-health.sh when the board query fails: exit $rc, got $got"; fail=1; }
 rm -f "$ud/issue_list.json"; rc=0; stub bash skills/issues-and-roadmap/issue-health.sh o/r >/dev/null 2>&1 || rc=$?
 [ $rc = 2 ] || { echo "issue-health.sh when GitHub doesn't answer: exit $rc"; fail=1; }
 # traffic.sh appends a dated total and a line per referrer to the snapshot file.
