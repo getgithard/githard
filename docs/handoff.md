@@ -434,7 +434,7 @@ The CI `coverage` job failed on main from #157 to #175 (89.59%, then 88.81%, aga
 
 **Waiting on James:** whether `coverage` becomes a required check in main's ruleset (a ruleset change), and the go-ahead for v0.4.0.
 
-## 2026-12-02 05:45 UTC: githard v0.4.0 shipped
+## 2026-12-02 05:41 UTC: githard v0.4.0 shipped
 
 **Done:** v0.4.0 is published as Latest, with 13 entries. Before tagging, the evals for docs-honesty, merging, releases, issues-and-roadmap and org-setup all passed with GitHard. One `starter-issue` run first wrote "run the test suite" instead of a command, which #182 fixed, and the rerun passed. It's the first release with `attestation.sigstore.json` attached. verify-release.sh's bundle check passed on it, and a local rebuild gives the same SHA-256. Every PR in it has a "shipped" comment. The README and ROADMAP (#184), githard.dev and the docs pages for docs-honesty, releases, merging and org-setup (githard-site#17) cover it, and both sites are live. The v0.4.1 draft is started.
 
@@ -443,3 +443,11 @@ The CI `coverage` job failed on main from #157 to #175 (89.59%, then 88.81%, aga
 **Contributors:** @rr-develop's #177 and #181 are merged. #181 moved the audit-docs.sh and unanswered.sh programs into heredocs, and coverage is 93.97%. The pool is at 10.
 
 **Next:** confirm Scorecard's Signed-Releases check sees the bundle after its next run. Keep the pool at 10, and add merged changes to the v0.4.1 draft. From 7 Dec, @foothillsdigital reviews every PR, and main's ruleset gets one required approval.
+
+## 2026-12-02 06:20 UTC: @foothillsdigital reviews from today
+
+**Changed by James on 2 Dec:** @foothillsdigital reviews every PR from now on, fork PRs included, and nothing merges until he approves. Request it with `gh pr edit N --add-reviewer foothillsdigital`. The ruleset rule that requires one approval still waits for Mon 7 Dec. James is away for about six hours from about 06:40 UTC.
+
+**Done since v0.4.0:** a Fable review of the script changes since #174 found that merge-when-green.sh judged one run per check name. #188 fixed that, plus four small fixes. #190 made the stuck-check probe ask about each run once a pass. @rr-develop claimed #166 and opened #189, which is waiting for review. New pool issue: #187. The pool is at 10.
+
+**Next:** merge #189 once @foothillsdigital approves. Keep the pool at 10, and add merged changes to the v0.4.1 draft.
