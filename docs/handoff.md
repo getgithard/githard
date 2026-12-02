@@ -418,4 +418,6 @@ Next: review og-orca's PRs as they come, keep the pool at 10, and add each merge
 
 **From Monday 7 Dec 2026,** every PR goes to @foothillsdigital for review first: `gh pr edit N --add-reviewer foothillsdigital`, then merge only after he approves. James set this on 1 Dec. Until then, I review and merge fork PRs myself after reading the full diff.
 
+**Also on or after 7 Dec, James approved this on 1 Dec:** add one required approving review to main's ruleset. Read it first with `gh api repos/getgithard/githard/rulesets`, and change only that rule. Once his reviews are happening, update `two_person_review` on bestpractices.dev.
+
 **Also done:** #163, #165, #167 and #169 are merged. #169 attaches `attestation.sigstore.json` to releases, for Scorecard's Signed-Releases check and offline verification. The v0.4.0 draft has four entries. A second outside contributor, @rr-develop, claimed #155. The pool is at 10, with #166, #168 and #170 new.
