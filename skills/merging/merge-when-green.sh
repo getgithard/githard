@@ -73,7 +73,12 @@ while [ "$(date +%s)" -lt "$deadline" ]; do
   names=$(printf '%s\n%s' "$required" "$(cut -f1 <<<"$runs")" | sed '/^$/d' | sort -u)
   while read -r name; do
     [ -n "$name" ] || continue
-    row=$(awk -F'\t' -v n="$name" '$1 == n' <<<"$runs" | tail -1)
+    # Every run with this name counts: two workflows can each have a "build". Judge the worst one:
+    # unfinished first, then failed. ENVIRON keeps the match a plain string (3.1 isn't 3.10).
+    rows=$(N=$name awk -F'\t' '$1 == ENVIRON["N"]' <<<"$runs")
+    row=$(awk -F'\t' 'NF && $2 != "completed"' <<<"$rows" | head -1)
+    [ -n "$row" ] || row=$(awk -F'\t' 'NF && $3 != "success" && $3 != "skipped" && $3 != "neutral"' <<<"$rows" | head -1)
+    [ -n "$row" ] || row=$(head -1 <<<"$rows")
     case $(cut -f2,3 <<<"$row" | tr '\t' ' ') in
       "completed success"|"completed skipped"|"completed neutral") ;;
       "completed "*) failed="$failed $name"; failed_runs="$failed_runs $(cut -f4 <<<"$row")" ;;

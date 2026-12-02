@@ -350,6 +350,17 @@ mwg_case 1 "not a GitHub Actions run" 36
 F=$(printf 'f%.0s' {1..40}); pr 38 false open "$F"; fx 'run view' 'total 88.81% of statements, minimum 90%'
 fx "repos/o/r/commits/$F/check-runs?per_page=100" '{"check_runs":[{"name":"ci","status":"completed","conclusion":"success"},{"name":"coverage","status":"completed","conclusion":"failure","details_url":"https://github.com/o/r/actions/runs/8"}]}'
 mwg_case 1 "real failure in: coverage" 38 --require ci
+# Two checks with one name: either failing or unfinished stops it, in either order. 3.1 isn't 3.10.
+G=$(printf '9%.0s' {1..40}); pr 39 false open "$G"; fx 'run view' 'AssertionError'
+for c in 'failure success' 'success failure'; do
+  read -r c1 c2 <<<"$c"; fx "repos/o/r/commits/$G/check-runs?per_page=100" "{\"check_runs\":[{\"name\":\"test\",\"status\":\"completed\",\"conclusion\":\"$c1\",\"details_url\":\"https://github.com/o/r/actions/runs/8\"},{\"name\":\"test\",\"status\":\"completed\",\"conclusion\":\"$c2\",\"details_url\":\"https://github.com/o/r/actions/runs/9\"}]}"
+  mwg_case 1 "real failure in: test" 39
+done
+fx "repos/o/r/commits/$G/check-runs?per_page=100" '{"check_runs":[{"name":"test","status":"in_progress","conclusion":null},{"name":"test","status":"completed","conclusion":"success"}]}'
+echo 0 > "$ud/tick"; rc=0; got=$(GH_FIXTURES=$ud PATH="$ud/clock:$ud/bin:$PATH" bash $mwg o/r 39 --timeout-min 1 2>&1) || rc=$?
+{ [ $rc = 1 ] && grep -q 'still waiting on: test' <<<"$got"; } || { echo "merge-when-green.sh with a duplicate still running: exit $rc, got: $got"; fail=1; }
+fx "repos/o/r/commits/$G/check-runs?per_page=100" '{"check_runs":[{"name":"3.1","status":"completed","conclusion":"failure","details_url":"https://github.com/o/r/actions/runs/8"},{"name":"3.10","status":"completed","conclusion":"success"}]}'
+mwg_case 1 "real failure in: 3.1" 39
 mwg_case 1 "timed out after 0 minutes" 31 --timeout-min 0
 # A check left in_progress after its run finished is named once, with the job rerun, and never merged.
 # date jumps 31 seconds a call here, so the one-minute timeout passes in a few loops.
