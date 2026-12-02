@@ -25,8 +25,11 @@ status=0
 if [ $links = 1 ]; then
   # Links in prose only: URLs inside code blocks and `inline code` are examples, not links.
   # A fence is ``` or ~~~, indented up to three spaces (inside a list item, say). Fields are tab-separated: a path can hold a colon.
-  found=$(awk 'FNR==1{fence=0} /^ ? ? ?(```|~~~)/{fence=!fence; next} !fence { gsub(/`[^`]*`/, ""); if (match($0, /https?:\/\/[^] )"'"'"'<>`]+/)) { line=$0
-      while (match(line, /https?:\/\/[^] )"'"'"'<>`]+/)) { print FILENAME":"FNR"\t"substr(line, RSTART, RLENGTH); line=substr(line, RSTART+RLENGTH) } } }' "${files[@]}" | sed -E 's/[.,;:]+$//' | sort -t "$(printf '\t')" -k2 -u |
+  read -r -d '' links <<'AWK'
+FNR==1{fence=0} /^ ? ? ?(```|~~~)/{fence=!fence; next} !fence { gsub(/`[^`]*`/, ""); if (match($0, /https?:\/\/[^] )"'<>`]+/)) { line=$0
+      while (match(line, /https?:\/\/[^] )"'<>`]+/)) { print FILENAME":"FNR"\t"substr(line, RSTART, RLENGTH); line=substr(line, RSTART+RLENGTH) } } }
+AWK
+  found=$(awk "$links" "${files[@]}" | sed -E 's/[.,;:]+$//' | sort -t "$(printf '\t')" -k2 -u |
   while IFS=$'\t' read -r where url; do
     code=$(curl -sIL --proto-redir =http,https -o /dev/null -w '%{http_code}' --max-time 10 "$url" 2>/dev/null)
     # The URLs come from docs anyone can edit, so redirects stay on http(s).
@@ -48,7 +51,9 @@ fi
 # under it) count too, and so does any HTML name= or id= attribute, as written.
 # shortcut: duplicate headings (GitHub's -1, -2), non-ASCII letters, [text][ref] links in headings, setext headings
 # longer than one line and a ``` fence closed by ~~~ aren't handled; add them if docs need them.
-anchors() { awk '
+anchors() {
+  read -r -d '' prog <<'AWK'
+
   function slug(h,  t) {
     sub(/^[ \t]+/, "", h); sub(/[ \t]+$/, "", h); sub(/[ \t]+#+$/, "", h); gsub(/!\[[^]]*\]\([^)]*\)/, "", h)
     while (match(h, /\[[^]]*\]\([^)]*\)/)) { t=substr(h, RSTART+1, RLENGTH-1); h=substr(h, 1, RSTART-1) substr(t, 1, index(t, "](")-1) substr(h, RSTART+RLENGTH) }
@@ -56,18 +61,24 @@ anchors() { awk '
   /^ ? ? ?(```|~~~)/ { f=!f; prev=""; next }
   f { next }
   { line=$0; gsub(/`[^`]*`/, "", line)
-    while (match(line, /<[a-zA-Z][^>]*[ \t](id|name)=["'"'"'][^"'"'"']+["'"'"']/)) { t=substr(line, RSTART, RLENGTH-1); line=substr(line, RSTART+RLENGTH)
-      sub(/.*["'"'"']/, "", t); print t } }
+    while (match(line, /<[a-zA-Z][^>]*[ \t](id|name)=["'][^"']+["']/)) { t=substr(line, RSTART, RLENGTH-1); line=substr(line, RSTART+RLENGTH)
+      sub(/.*["']/, "", t); print t } }
   /^ ? ? ?##?#?#?#?#?[ \t]/ { h=$0; sub(/^ *#+/, "", h); slug(h); prev=""; next }
   /^ ? ? ?(=+|-+)[ \t]*$/ && prev ~ /[^ \t]/ { slug(prev); prev=""; next }
-  { prev=$0 }' "$1"; }
+  { prev=$0 }
+AWK
+  awk "$prog" "$1"
+}
 
 # Relative links in prose: [text](path) must point at something that exists, and a #anchor on a
 # Markdown file must match one of its headings. Skip URLs, mailto: and site-root paths.
 # A target can be <in angle brackets> with spaces, or hold one level of (parentheses); %20 is a space.
 # shortcut: nested parentheses, [ref]: definitions and escapes other than %20 aren't read; add them if docs need them.
-rel=$(awk 'FNR==1{fence=0} /^ ? ? ?(```|~~~)/{fence=!fence; next} !fence { gsub(/`[^`]*`/, ""); line=$0
-    while (match(line, /\]\((<[^>]*>|([^() \t]|\([^() \t]*\))+)/)) { print FILENAME"\t"FNR"\t"substr(line, RSTART+2, RLENGTH-2); line=substr(line, RSTART+RLENGTH) } }' "${files[@]}")
+read -r -d '' rel_prog <<'AWK'
+FNR==1{fence=0} /^ ? ? ?(```|~~~)/{fence=!fence; next} !fence { gsub(/`[^`]*`/, ""); line=$0
+    while (match(line, /\]\((<[^>]*>|([^() \t]|\([^() \t]*\))+)/)) { print FILENAME"\t"FNR"\t"substr(line, RSTART+2, RLENGTH-2); line=substr(line, RSTART+RLENGTH) } }
+AWK
+rel=$(awk "$rel_prog" "${files[@]}")
 while IFS=$'\t' read -r src n target; do
   [ -n "$target" ] || continue
   where=$src:$n; target=${target#<}; target=${target%>}
@@ -86,8 +97,11 @@ done <<<"$rel"
 if [ -n "$tool" ] && [ -n "$help_cmd" ]; then
   help=$(bash -c "$help_cmd" 2>&1) || { echo "unknown  --help-cmd failed: $help_cmd"; exit 2; }
   # Lines inside fenced code blocks that run the tool, with their file and line number.
-  runs=$(awk -v t="$tool" 'FNR==1{fence=0} /^ ? ? ?(```|~~~)/{fence=!fence; next}
-    fence { line=$0; sub(/^ *([$>] *)?/,"",line); if (index(line, t" ")==1) print FILENAME":"FNR"\t"line }' "${files[@]}")
+  read -r -d '' runs_prog <<'AWK'
+FNR==1{fence=0} /^ ? ? ?(```|~~~)/{fence=!fence; next}
+    fence { line=$0; sub(/^ *([$>] *)?/,"",line); if (index(line, t" ")==1) print FILENAME":"FNR"\t"line }
+AWK
+  runs=$(awk -v t="$tool" "$runs_prog" "${files[@]}")
   while IFS=$'\t' read -r where cmd; do
     [ -n "$cmd" ] || continue
     sub=$(awk '{print $2}' <<<"$cmd")

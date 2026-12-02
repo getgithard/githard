@@ -20,8 +20,10 @@ if [ "${2:-}" = --now ]; then
 fi
 maint='^(OWNER|MEMBER|COLLABORATOR)$'
 
-prs=$(gh api --paginate "repos/$repo/pulls?state=open&per_page=100" \
-  --jq '.[] | select(.user.type != "Bot" and (.author_association | test("'"$maint"'") | not)) | [.number, .user.login, .updated_at, .html_url] | @tsv') ||
+read -r -d '' open_prs <<'JQ'
+.[] | select(.user.type != "Bot" and (.author_association | test($maint) | not)) | [.number, .user.login, .updated_at, .html_url] | @tsv
+JQ
+prs=$(gh api --paginate "repos/$repo/pulls?state=open&per_page=100" | jq -r --arg maint "$maint" "$open_prs") ||
   { echo "unknown  couldn't list PRs for $repo"; exit 2; }
 # No open PRs is fine, but only if the repo answers; the issue check below still runs.
 [ -z "$prs" ] && { gh api "repos/$repo" --jq .full_name >/dev/null 2>&1 || { echo "unknown  no answer for $repo"; exit 2; }; }
@@ -40,22 +42,30 @@ while IFS=$'\t' read -r n who updated url; do
   elif [ "$d" -ge 30 ]; then echo "check-in    #$n @$who  quiet for $d days  $url"; [ $status = 0 ] && status=1; fi
 done <<<"$prs"
 # An outside issue nobody has commented on yet is owed a first reply.
-fresh=$(gh api --paginate "repos/$repo/issues?state=open&per_page=100" --jq '.[] | select(.pull_request == null and .comments == 0
-  and .user.type != "Bot" and (.author_association | test("'"$maint"'") | not)) | [.number, .user.login, .html_url] | @tsv' 2>/dev/null) ||
+read -r -d '' fresh_issues <<'JQ'
+.[] | select(.pull_request == null and .comments == 0
+  and .user.type != "Bot" and (.author_association | test($maint) | not)) | [.number, .user.login, .html_url] | @tsv
+JQ
+fresh=$(gh api --paginate "repos/$repo/issues?state=open&per_page=100" 2>/dev/null | jq -r --arg maint "$maint" "$fresh_issues" 2>/dev/null) ||
   { echo "unknown     couldn't list issues for $repo"; exit 2; }
 while IFS=$'\t' read -r n who url; do
   [ -n "$n" ] || continue
   echo "unanswered  issue #$n @$who  $url"; [ $status = 0 ] && status=1
 done <<<"$fresh"
 # Issues whose latest comment is from outside, with no maintainer reply after it: a claim or a question nobody answered.
-issues=$(gh api --paginate "repos/$repo/issues?state=open&per_page=100" --jq '.[] | select(.pull_request == null and .comments > 0)
-  | [.number, .user.type, .author_association, .user.login, .html_url] | @tsv' 2>/dev/null) ||
+read -r -d '' commented_issues <<'JQ'
+.[] | select(.pull_request == null and .comments > 0)
+  | [.number, .user.type, .author_association, .user.login, .html_url] | @tsv
+JQ
+issues=$(gh api --paginate "repos/$repo/issues?state=open&per_page=100" 2>/dev/null | jq -r "$commented_issues" 2>/dev/null) ||
   { echo "unknown     couldn't list issues for $repo"; exit 2; }
+read -r -d '' last_comment <<'JQ'
+[.[][] | select(.user.type != "Bot")] | last | values | "\(.author_association) \(.user.login) \(.html_url)"
+JQ
 while IFS=$'\t' read -r n it ia iw iu <&3; do
   [ -n "$n" ] || continue
   # every page, so the latest comment on a long thread isn't lost past the first 100
-  last=$(gh api --paginate --slurp "repos/$repo/issues/$n/comments?per_page=100" 2>/dev/null |
-    jq -r '[.[][] | select(.user.type != "Bot")] | last | values | "\(.author_association) \(.user.login) \(.html_url)"') ||
+  last=$(gh api --paginate --slurp "repos/$repo/issues/$n/comments?per_page=100" 2>/dev/null | jq -r "$last_comment") ||
     { echo "unknown     #$n  couldn't read comments"; status=2; continue; }
   # only bots have replied: the issue itself is the latest human post, unless a bot opened it
   if [ -z "$last" ]; then [ "$it" = Bot ] && continue; last="$ia $iw $iu"; fi
