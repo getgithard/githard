@@ -14,7 +14,7 @@ The audit lists every claim in the docs that isn't true of one release. It only 
 - A flag or option the released help lists that the docs describe with a different name, default or meaning.
 - Output in the docs that the released build doesn't produce. Real output only.
 - A feature the docs or the README describe that isn't in this release or any earlier one, such as something merged after the tag or still in an open PR.
-- A link, schema URL or install URL that's dead (4xx or 5xx). A link that doesn't answer at all is "unknown", not dead.
+- A link, schema URL or install URL that's dead (4xx or 5xx). A link that doesn't answer at all, refuses an automated check, or is a github.com settings page you need to be signed in to see is "unknown", not dead.
 - A version number in install docs that isn't this release.
 
 For links and flags, run `audit-docs.sh` the way `SKILL.md` shows. It checks both.

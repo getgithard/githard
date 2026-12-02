@@ -100,6 +100,10 @@ printf '[back](../b.md) [ok](./c.md?raw=1)\n' > "$s/sub/c2.md"
 rc=0; got=$(bash skills/docs-honesty/audit-docs.sh "$s" --no-links 2>&1) || rc=$?; rm -rf "$s"
 { [ $rc = 1 ] && [ "$(grep -c '^dead' <<<"$got")" = 2 ] && grep -q 'a.md:1  gone.md (no such file)' <<<"$got" &&
   grep -q 'a.md:1  ../b.md (no such file)' <<<"$got"; } || { echo "audit-docs.sh relative links: exit $rc, got $got"; fail=1; }
+# A template's relative links point into the repo it's copied to, so audit-docs.sh leaves them alone.
+s=$(mktemp -d); mkdir -p "$s/skill/templates"; echo '[guide](CONTRIBUTING.md)' > "$s/skill/templates/GOVERNANCE.md"
+rc=0; got=$(bash skills/docs-honesty/audit-docs.sh "$s" --no-links 2>&1) || rc=$?; rm -rf "$s"
+{ [ $rc = 0 ] && [ -z "$got" ]; } || { echo "audit-docs.sh checked a template's links: exit $rc, got $got"; fail=1; }
 # audit-docs.sh checks a #anchor against the target file's headings, as GitHub slugs them.
 s=$(mktemp -d); printf '%s\n' '# Guide' '## Code review' '## The `.github` repo' '```' '## Not a heading' '```' > "$s/b.md"
 printf '%s\n' '## Usage' '[a](b.md#code-review) [b](b.md#the-github-repo) [c](#usage) [d](b.md#gone) [e](#missing) [f](b.md#not-a-heading)' > "$s/a.md"
@@ -571,6 +575,10 @@ fx 'curl_https://a.example/gone' 404; fx 'curl_https://b.example/login' 403; fx 
 rc=0; got=$(stub bash skills/docs-honesty/audit-docs.sh "$s" 2>&1) || rc=$?; rm -rf "$s"
 { [ $rc = 1 ] && grep -q '^dead .*a.example/gone (404)' <<<"$got" && grep -q '^unknown .*b.example/login (403' <<<"$got" &&
   grep -q '^unknown .*c.example/slow (no answer)' <<<"$got" && ! grep -q d.example <<<"$got"; } || { echo "audit-docs.sh link check: exit $rc, got $got"; fail=1; }
+# GitHub answers 404 to a settings page when you're signed out, so that's unknown, not dead.
+s=$(mktemp -d); echo 'Add it at https://github.com/o/r/settings/secrets/actions.' > "$s/a.md"; fx 'curl_https://github.com/o/r/settings/secrets/actions' 404
+rc=0; got=$(stub bash skills/docs-honesty/audit-docs.sh "$s" 2>&1) || rc=$?; rm -rf "$s"
+{ [ $rc = 0 ] && grep -q '^unknown .*o/r/settings/secrets/actions (404: needs a signed-in owner' <<<"$got"; } || { echo "audit-docs.sh on a settings URL: exit $rc, got $got"; fail=1; }
 rc=0; stub bash skills/docs-honesty/audit-docs.sh "$ud/bin" >/dev/null 2>&1 || rc=$?; [ $rc = 2 ] || { echo "audit-docs.sh with no Markdown: exit $rc"; fail=1; }
 # issue-health.sh names each gap, and says how far the pool is below target.
 fx 'issue list' '[{"number":5,"title":"Fix sync","body":"It breaks.","milestone":null,"issueType":null,"assignees":[],"labels":[]}]'

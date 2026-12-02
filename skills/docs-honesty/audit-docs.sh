@@ -4,9 +4,11 @@
 # Find claims in docs that aren't true of the released version.
 # Usage: bash audit-docs.sh DOCS_PATH [--tool NAME --help-cmd "CMD"] [--no-links]
 #   Links: every http(s) URL in DOCS_PATH must answer below 400. A URL that doesn't answer at all,
-#          or refuses automated checks (401, 403, 429), is "unknown", not dead.
+#          or refuses automated checks (401, 403, 429), is "unknown", not dead. So is a 404 from a
+#          github.com settings page, which GitHub hides from anyone signed out.
 #   Files: every relative Markdown link must point at a file or folder that exists, checked from the
 #          linking file's folder, and a #anchor on a Markdown file must match one of its headings.
+#          Files under a templates/ folder are skipped: their links are for the repo they're copied to.
 #          This needs no network, so it runs even with --no-links. Site-root links (/path) aren't checked.
 #   Flags: with --tool and --help-cmd, each `NAME subcommand` and `--flag` in a code block must
 #          appear in the help text CMD prints. Run CMD against the released build, not main.
@@ -39,6 +41,10 @@ AWK
     case $code in
       (000) echo "unknown  $where  $url (no answer)" ;;
       (401|403|429) echo "unknown  $where  $url ($code: refused an automated check, so open it in a browser)" ;;
+      # GitHub hides a repo's or org's settings pages behind a 404 for anyone signed out.
+      (404) [[ $url =~ ^https://github\.com/[^/]+/([^/]+/)?settings([/?#]|$) ]] &&
+              echo "unknown  $where  $url (404: needs a signed-in owner, so open it in a browser)" ||
+              echo "dead     $where  $url (404)" ;;
       ([45]??) echo "dead     $where  $url ($code)" ;;
     esac
   done)
@@ -84,6 +90,8 @@ while IFS=$'\t' read -r src n target; do
   [ -n "$target" ] || continue
   where=$src:$n; target=${target#<}; target=${target%>}
   case $target in ''|/*|[a-zA-Z]*:*|*'{{'*) continue ;; esac
+  # A template's links point into the repo it gets copied to, not this one.
+  [[ /$src == */templates/* ]] && continue
   path=${target%%#*}; path=${path%%\?*}; path=${path//%20/ }; file=$(dirname "$src")/$path
   [ -n "$path" ] || file=$src
   if [ ! -e "$file" ]; then echo "dead     $where  $target (no such file)"; status=1; continue; fi
