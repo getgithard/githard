@@ -19,7 +19,7 @@ Not every script follows the pattern. `audit-docs.sh` prints `dead` for a link o
 dead     docs/a.md:3  nope.md (no such file)
 ```
 
-Scripts that make changes or print a value rather than report checks work differently: `org-setup/bootstrap-dotgithub.sh`, `repo-setup/bootstrap-repo.sh`, `repo-setup/fill-templates.sh`, `openssf-badge/add-spdx.sh`, `releases/next-version.sh` and `merging/merge-queue.sh`.
+Scripts that make changes or print a value rather than report checks work differently, and so does `docs-honesty/audit-docs.sh` (see above): `org-setup/bootstrap-dotgithub.sh`, `repo-setup/bootstrap-repo.sh`, `repo-setup/fill-templates.sh`, `openssf-badge/add-spdx.sh`, `releases/next-version.sh`, `merging/merge-queue.sh`.
 
 Built so far:
 
