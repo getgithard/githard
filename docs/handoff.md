@@ -503,3 +503,15 @@ The CI `coverage` job failed on main from #157 to #175 (89.59%, then 88.81%, aga
 **Learned:** GitHub had an Actions outage this afternoon. Pushes made during it never got CI. The runs turned up later as `action_required`, and `approve-runs.sh` approves only the ones on the current head.
 
 **Next:** review #197 when it moves. On 7 Dec, add the required-approval rule and update two_person_review.
+
+## 2026-12-02 23:49 UTC: #203 in
+
+**Merged:** #203 (@rr-develop, fixes #200): `check-headers.sh` exits 2 when a URL doesn't answer. It's in the v0.4.1 draft.
+
+**Waiting on @omkar31official-stack:** #197 (fixes #195), unchanged since the review asked for tests, a sign-off and a `shortcut:` comment.
+
+**Pool:** 11, target 10.
+
+**Note:** contributor code isn't run on James's Mac (the permission check blocks a local checkout of a fork PR). Read the diff, approve the CI runs with `approve-runs.sh`, and let CI test it.
+
+**Next:** review #197 when it moves. On 7 Dec, add the required-approval rule and update two_person_review.
