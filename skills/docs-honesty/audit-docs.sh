@@ -18,16 +18,16 @@ while [ $# -gt 0 ]; do
   case $1 in --tool) tool=$2; shift 2 ;; --help-cmd) help_cmd=$2; shift 2 ;; --no-links) links=0; shift ;; *) echo "unknown option $1"; exit 2 ;; esac
 done
 files=()
-while IFS= read -r f; do [ -n "$f" ] && files+=("$f"); done < <(grep -rlE . "$docs" --include='*.md' --include='*.mdx' 2>/dev/null; [ -f "$docs" ] && echo "$docs")
+while IFS= read -r f; do [ -n "$f" ] && files+=("$f"); done < <(if [ -f "$docs" ]; then echo "$docs"; else grep -rlE . "$docs" --include='*.md' --include='*.mdx' 2>/dev/null; fi)
 [ ${#files[@]} -gt 0 ] || { echo "no Markdown found in $docs"; exit 2; }
 status=0
 
 if [ $links = 1 ]; then
   # Links in prose only: URLs inside code blocks and `inline code` are examples, not links.
-  found=$(awk 'FNR==1{fence=0} /^```/{fence=!fence; next} !fence { gsub(/`[^`]*`/, ""); if (match($0, /https?:\/\/[^] )"'"'"'<>`]+/)) { line=$0
-      while (match(line, /https?:\/\/[^] )"'"'"'<>`]+/)) { print FILENAME":"FNR":"substr(line, RSTART, RLENGTH); line=substr(line, RSTART+RLENGTH) } } }' "${files[@]}" | sed -E 's/[.,;:]+$//' | sort -t: -k3 -u |
-  while IFS= read -r hit; do
-    where=${hit%%:http*}; url=${hit#"$where":}
+  # A fence is ``` or ~~~, indented up to three spaces (inside a list item, say). Fields are tab-separated: a path can hold a colon.
+  found=$(awk 'FNR==1{fence=0} /^ ? ? ?(```|~~~)/{fence=!fence; next} !fence { gsub(/`[^`]*`/, ""); if (match($0, /https?:\/\/[^] )"'"'"'<>`]+/)) { line=$0
+      while (match(line, /https?:\/\/[^] )"'"'"'<>`]+/)) { print FILENAME":"FNR"\t"substr(line, RSTART, RLENGTH); line=substr(line, RSTART+RLENGTH) } } }' "${files[@]}" | sed -E 's/[.,;:]+$//' | sort -t "$(printf '\t')" -k2 -u |
+  while IFS=$'\t' read -r where url; do
     code=$(curl -sIL --proto-redir =http,https -o /dev/null -w '%{http_code}' --max-time 10 "$url" 2>/dev/null)
     # The URLs come from docs anyone can edit, so redirects stay on http(s).
     # Some servers refuse HEAD; ask again with GET before calling a link dead.
@@ -44,22 +44,40 @@ if [ $links = 1 ]; then
 fi
 
 # A Markdown file's heading anchors, as GitHub makes them: lowercase, spaces to -, other punctuation gone.
-# shortcut: duplicate headings (GitHub's -1, -2) and non-ASCII letters aren't handled; add them if docs need them.
-anchors() { awk '/^```/{f=!f; next} !f && /^#{1,6} /{sub(/^#+ +/, ""); sub(/ +#+ *$/, ""); print}' "$1" |
-  tr '[:upper:]' '[:lower:]' | sed -E 's/[^a-z0-9 _-]//g; s/ /-/g'; }
+# A link in a heading counts as its text, an image and an HTML tag as nothing. Setext headings (a line with === or ---
+# under it) count too, and so does any HTML name= or id= attribute, as written.
+# shortcut: duplicate headings (GitHub's -1, -2), non-ASCII letters, [text][ref] links in headings, setext headings
+# longer than one line and a ``` fence closed by ~~~ aren't handled; add them if docs need them.
+anchors() { awk '
+  function slug(h,  t) {
+    sub(/^[ \t]+/, "", h); sub(/[ \t]+$/, "", h); sub(/[ \t]+#+$/, "", h); gsub(/!\[[^]]*\]\([^)]*\)/, "", h)
+    while (match(h, /\[[^]]*\]\([^)]*\)/)) { t=substr(h, RSTART+1, RLENGTH-1); h=substr(h, 1, RSTART-1) substr(t, 1, index(t, "](")-1) substr(h, RSTART+RLENGTH) }
+    gsub(/<[^>]*>/, "", h); h=tolower(h); gsub(/[^a-z0-9 _-]/, "", h); gsub(/ /, "-", h); print h }
+  /^ ? ? ?(```|~~~)/ { f=!f; prev=""; next }
+  f { next }
+  { line=$0; gsub(/`[^`]*`/, "", line)
+    while (match(line, /<[a-zA-Z][^>]*[ \t](id|name)=["'"'"'][^"'"'"']+["'"'"']/)) { t=substr(line, RSTART, RLENGTH-1); line=substr(line, RSTART+RLENGTH)
+      sub(/.*["'"'"']/, "", t); print t } }
+  /^ ? ? ?##?#?#?#?#?[ \t]/ { h=$0; sub(/^ *#+/, "", h); slug(h); prev=""; next }
+  /^ ? ? ?(=+|-+)[ \t]*$/ && prev ~ /[^ \t]/ { slug(prev); prev=""; next }
+  { prev=$0 }' "$1"; }
 
 # Relative links in prose: [text](path) must point at something that exists, and a #anchor on a
 # Markdown file must match one of its headings. Skip URLs, mailto: and site-root paths.
-rel=$(awk 'FNR==1{fence=0} /^```/{fence=!fence; next} !fence { gsub(/`[^`]*`/, ""); line=$0
-    while (match(line, /\]\([^) ]+/)) { print FILENAME":"FNR":"substr(line, RSTART+2, RLENGTH-2); line=substr(line, RSTART+RLENGTH) } }' "${files[@]}")
-while IFS= read -r hit; do
-  [ -n "$hit" ] || continue
-  where=$(cut -d: -f1,2 <<<"$hit"); target=$(cut -d: -f3- <<<"$hit"); target=${target#<}; target=${target%>}
+# A target can be <in angle brackets> with spaces, or hold one level of (parentheses); %20 is a space.
+# shortcut: nested parentheses, [ref]: definitions and escapes other than %20 aren't read; add them if docs need them.
+rel=$(awk 'FNR==1{fence=0} /^ ? ? ?(```|~~~)/{fence=!fence; next} !fence { gsub(/`[^`]*`/, ""); line=$0
+    while (match(line, /\]\((<[^>]*>|([^() \t]|\([^() \t]*\))+)/)) { print FILENAME"\t"FNR"\t"substr(line, RSTART+2, RLENGTH-2); line=substr(line, RSTART+RLENGTH) } }' "${files[@]}")
+while IFS=$'\t' read -r src n target; do
+  [ -n "$target" ] || continue
+  where=$src:$n; target=${target#<}; target=${target%>}
   case $target in ''|/*|[a-zA-Z]*:*|*'{{'*) continue ;; esac
-  path=${target%%#*}; path=${path%%\?*}; file=$(dirname "${where%:*}")/$path
-  [ -n "$path" ] || file=${where%:*}
+  path=${target%%#*}; path=${path%%\?*}; path=${path//%20/ }; file=$(dirname "$src")/$path
+  [ -n "$path" ] || file=$src
   if [ ! -e "$file" ]; then echo "dead     $where  $target (no such file)"; status=1; continue; fi
   anchor=""; [[ $target == *'#'* ]] && anchor=${target#*#}
+  # #L12 and #L12-L20 point at lines, not headings.
+  [[ $anchor =~ ^L[0-9]+(-L[0-9]+)?$ ]] && continue
   if [ -n "$anchor" ] && [ -f "$file" ] && [[ $file == *.md || $file == *.mdx ]] && ! anchors "$file" | grep -qxF -- "$anchor"; then
     echo "dead     $where  $target (no such heading)"; status=1
   fi
@@ -68,11 +86,10 @@ done <<<"$rel"
 if [ -n "$tool" ] && [ -n "$help_cmd" ]; then
   help=$(bash -c "$help_cmd" 2>&1) || { echo "unknown  --help-cmd failed: $help_cmd"; exit 2; }
   # Lines inside fenced code blocks that run the tool, with their file and line number.
-  runs=$(awk -v t="$tool" 'FNR==1{fence=0} /^```/{fence=!fence; next}
-    fence { line=$0; sub(/^[$>] */,"",line); if (index(line, t" ")==1) print FILENAME":"FNR":"line }' "${files[@]}")
-  while IFS= read -r hit; do
-    [ -n "$hit" ] || continue
-    where=$(cut -d: -f1,2 <<<"$hit"); cmd=$(cut -d: -f3- <<<"$hit")
+  runs=$(awk -v t="$tool" 'FNR==1{fence=0} /^ ? ? ?(```|~~~)/{fence=!fence; next}
+    fence { line=$0; sub(/^ *([$>] *)?/,"",line); if (index(line, t" ")==1) print FILENAME":"FNR"\t"line }' "${files[@]}")
+  while IFS=$'\t' read -r where cmd; do
+    [ -n "$cmd" ] || continue
     sub=$(awk '{print $2}' <<<"$cmd")
     if [ -n "$sub" ] && [[ $sub != -* ]] && ! grep -qwF -- "$sub" <<<"$help"; then
       echo "untrue   $where  \`$tool $sub\` isn't in the help text"; status=1
