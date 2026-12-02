@@ -25,11 +25,11 @@ status=0
 if [ $links = 1 ]; then
   # Links in prose only: URLs inside code blocks and `inline code` are examples, not links.
   # A fence is ``` or ~~~, indented up to three spaces (inside a list item, say). Fields are tab-separated: a path can hold a colon.
-  read -r -d '' links <<'AWK'
+  read -r -d '' url_prog <<'AWK'
 FNR==1{fence=0} /^ ? ? ?(```|~~~)/{fence=!fence; next} !fence { gsub(/`[^`]*`/, ""); if (match($0, /https?:\/\/[^] )"'<>`]+/)) { line=$0
       while (match(line, /https?:\/\/[^] )"'<>`]+/)) { print FILENAME":"FNR"\t"substr(line, RSTART, RLENGTH); line=substr(line, RSTART+RLENGTH) } } }
 AWK
-  found=$(awk "$links" "${files[@]}" | sed -E 's/[.,;:]+$//' | sort -t "$(printf '\t')" -k2 -u |
+  found=$(awk "$url_prog" "${files[@]}" | sed -E 's/[.,;:]+$//' | sort -t "$(printf '\t')" -k2 -u |
   while IFS=$'\t' read -r where url; do
     code=$(curl -sIL --proto-redir =http,https -o /dev/null -w '%{http_code}' --max-time 10 "$url" 2>/dev/null)
     # The URLs come from docs anyone can edit, so redirects stay on http(s).
@@ -52,6 +52,7 @@ fi
 # shortcut: duplicate headings (GitHub's -1, -2), non-ASCII letters, [text][ref] links in headings, setext headings
 # longer than one line and a ``` fence closed by ~~~ aren't handled; add them if docs need them.
 anchors() {
+  local prog
   read -r -d '' prog <<'AWK'
 
   function slug(h,  t) {
