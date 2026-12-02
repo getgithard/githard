@@ -19,6 +19,8 @@ Not every script follows the pattern. `audit-docs.sh` prints `dead` for a link o
 dead     docs/a.md:3  nope.md (no such file)
 ```
 
+Five scripts do not report checks, so they do not use these words: `agent-toolkit/toolkit.sh` prints the plugins it recommends (and `skipped` for one not in `vetted.tsv`); `merging/merge-queue.sh` merges PRs in turn and reports each one; `openssf-badge/add-spdx.sh` adds copyright and SPDX lines, and with `--check` only reports, exiting 1 if files need them; `releases/next-version.sh` prints the next version (exit 0) or refuses a bad tag (exit 2); `org-setup/bootstrap-dotgithub.sh` creates or updates an org's `.github` repo.
+
 Built so far:
 
 - [`using-githard`](using-githard/SKILL.md): the front door. It works out which skill fits your request, and tells you plainly when that skill isn't built yet.
