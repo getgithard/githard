@@ -27,7 +27,7 @@ If a PR has had no activity for 30 days, a maintainer checks in. At 60 days we e
 
 ## Coding standards
 
-- **Shell scripts** follow [shellcheck](https://www.shellcheck.net), which CI runs on every PR at its strictest default level. The few checks turned off are in `.shellcheckrc`, each with its reason.
+- **Shell scripts** follow [shellcheck](https://www.shellcheck.net), which CI runs on every PR at its strictest default level. The few checks turned off are in `.shellcheckrc`, each with its reason. CI also measures statement coverage with kcov and wants 90%. Put a jq, awk or GraphQL program that runs over several lines in a heredoc (`read -r -d '' prog <<'JQ'`): kcov counts each line of a multi-line quoted string as code that never ran.
 - **Skills and docs** follow the house voice in [`knowledge/voice.md`](knowledge/voice.md).
 - **Workflows** pin every Action to a full commit SHA, and grant write permissions per job, never at the top level.
 

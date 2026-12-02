@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Copyright 2026 James Conway
 # SPDX-License-Identifier: MIT
-# Merge one PR once every check its branch's ruleset requires has passed on the PR's current head.
+# Merge one PR once every check its branch's ruleset requires has passed on the PR's current head,
+# and every other check that ran has passed too: an optional check that fails still stops the merge.
 # Usage: bash merge-when-green.sh OWNER/REPO PR [--method squash|merge|rebase] [--timeout-min 60] [--require NAME]... [--head SHA]
 #        bash merge-when-green.sh --classify < failed-job.log
 # --require adds a check to the ruleset's required ones. --head refuses to merge any other head commit.
@@ -69,7 +70,7 @@ while [ "$(date +%s)" -lt "$deadline" ]; do
     --jq '.check_runs[] | [.name, .status, (.conclusion // "-"), ([.details_url // "" | capture("/actions/runs/(?<id>[0-9]+)").id] | first // "-"), .id] | @tsv' 2>/dev/null) ||
     { sleep 30; continue; }
   pending=0; failed=""; failed_runs=""; waiting=""
-  names=${required:-$(cut -f1 <<<"$runs" | sort -u)}
+  names=$(printf '%s\n%s' "$required" "$(cut -f1 <<<"$runs")" | sed '/^$/d' | sort -u)
   while read -r name; do
     [ -n "$name" ] || continue
     row=$(awk -F'\t' -v n="$name" '$1 == n' <<<"$runs" | tail -1)
