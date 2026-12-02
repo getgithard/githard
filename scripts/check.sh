@@ -333,7 +333,7 @@ pr() { fx "repos/o/r/pulls/$1" "{\"merged\":$2,\"state\":\"$3\",\"base\":{\"ref\
 runs() { fx "repos/o/r/commits/$1/check-runs?per_page=100" "{\"check_runs\":[{\"name\":\"ci\",\"status\":\"completed\",\"conclusion\":\"$2\",\"details_url\":\"$3\"}]}"; }
 mwg_case() {
   local want_rc=$1 want=$2; shift 2; rc=0; got=$(stub bash $mwg o/r "$@" 2>&1) || rc=$?
-  { [ $rc = "$want_rc" ] && grep -q "$want" <<<"$got"; } || { echo "merge-when-green.sh $*: exit $rc, wanted $want_rc and '$want', got: $got"; fail=1; }
+  { [ $rc = "$want_rc" ] && grep -q -- "$want" <<<"$got"; } || { echo "merge-when-green.sh $*: exit $rc, wanted $want_rc and '$want', got: $got"; fail=1; }
 }
 pr 31 false open "$B"; runs "$B" success https://github.com/o/r/actions/runs/5
 mwg_case 0 "green on bbbbbbb, merging" 31 --require ci --method squash
@@ -364,6 +364,8 @@ printf '#!/bin/sh\n[ "$1" = +%%s ] || exec /bin/date "$@"\nn=$(cat "%s/tick"); e
 mwg_case 2 "couldn't read the PR" 99
 mwg_case 2 "has no value" 31 --method
 mwg_case 2 "unknown option" 31 --colour red
+mwg_case 2 "--method must be squash, merge or rebase" 31 --method sqaush
+mwg_case 2 "--timeout-min must be a whole number" 31 --timeout-min soon
 # merge-queue.sh runs them in order and reports both lists.
 rc=0; got=$(stub bash skills/merging/merge-queue.sh o/r 32 33 2>&1) || rc=$?
 { [ $rc = 1 ] && grep -q '^merged: #32$' <<<"$got" && grep -q '^not merged: #33$' <<<"$got"; } ||
