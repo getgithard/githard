@@ -446,7 +446,7 @@ The CI `coverage` job failed on main from #157 to #175 (89.59%, then 88.81%, aga
 
 ## 2026-12-02 06:20 UTC: @foothillsdigital reviews from today
 
-**Changed by James on 2 Dec:** @foothillsdigital reviews every PR from now on, fork PRs included, and nothing merges until he approves. Request it with `gh pr edit N --add-reviewer foothillsdigital`. The ruleset rule that requires one approval still waits for Mon 7 Dec. James is away for about six hours from about 06:40 UTC.
+**Changed by James on 2 Dec:** @foothillsdigital reviews every PR from now on, fork PRs included, and nothing merges until he approves. Request it with `gh pr edit N --add-reviewer foothillsdigital`. The ruleset rule that requires one approval still waits for Mon 7 Dec. James is away for about six hours from about 06:20 UTC.
 
 **Done since v0.4.0:** a Fable review of the script changes since #174 found that merge-when-green.sh judged one run per check name. #188 fixed that, plus four small fixes. #190 made the stuck-check probe ask about each run once a pass. @rr-develop claimed #166 and opened #189, which is waiting for review. New pool issue: #187. The pool is at 10.
 
