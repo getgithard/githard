@@ -5,6 +5,9 @@
 # Usage: bash audit-docs.sh DOCS_PATH [--tool NAME --help-cmd "CMD"] [--no-links]
 #   Links: every http(s) URL in DOCS_PATH must answer below 400. A URL that doesn't answer at all,
 #          or refuses automated checks (401, 403, 429), is "unknown", not dead.
+#   Files: every relative Markdown link must point at a file or folder that exists, checked from the
+#          linking file's folder. This needs no network, so it runs even with --no-links. Site-root
+#          links (/path) and #anchors aren't checked.
 #   Flags: with --tool and --help-cmd, each `NAME subcommand` and `--flag` in a code block must
 #          appear in the help text CMD prints. Run CMD against the released build, not main.
 # Prints one line per untrue claim as path:line. Exits 1 if it found any.
@@ -39,6 +42,18 @@ if [ $links = 1 ]; then
   [ -n "$found" ] && echo "$found"
   grep -q '^dead' <<<"$found" && status=1
 fi
+
+# Relative links in prose: [text](path) must point at something that exists. Skip URLs, mailto:,
+# site-root paths and bare #anchors; drop any #anchor or ?query before looking.
+rel=$(awk 'FNR==1{fence=0} /^```/{fence=!fence; next} !fence { gsub(/`[^`]*`/, ""); line=$0
+    while (match(line, /\]\([^) ]+/)) { print FILENAME":"FNR":"substr(line, RSTART+2, RLENGTH-2); line=substr(line, RSTART+RLENGTH) } }' "${files[@]}")
+while IFS= read -r hit; do
+  [ -n "$hit" ] || continue
+  where=$(cut -d: -f1,2 <<<"$hit"); target=$(cut -d: -f3- <<<"$hit"); target=${target#<}; target=${target%>}
+  case $target in ''|'#'*|/*|[a-zA-Z]*:*|*'{{'*) continue ;; esac
+  path=${target%%#*}; path=${path%%\?*}
+  [ -n "$path" ] && [ ! -e "$(dirname "${where%:*}")/$path" ] && { echo "dead     $where  $target (no such file)"; status=1; }
+done <<<"$rel"
 
 if [ -n "$tool" ] && [ -n "$help_cmd" ]; then
   help=$(bash -c "$help_cmd" 2>&1) || { echo "unknown  --help-cmd failed: $help_cmd"; exit 2; }

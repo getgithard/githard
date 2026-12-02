@@ -92,6 +92,14 @@ s=$(mktemp -d); printf '```\nhttps://example.invalid/x\n```\nSee `https://exampl
 [ -z "$(bash skills/docs-honesty/audit-docs.sh "$s" 2>&1)" ] || { echo "audit-docs.sh checked URLs inside code"; fail=1; }
 rm -rf "$s"
 
+# audit-docs.sh checks relative links with no network: only the missing file is dead.
+s=$(mktemp -d); mkdir "$s/sub"; touch "$s/b.md" "$s/sub/c.md"
+printf '%s\n' '[ok](b.md) [anchor](b.md#x) [up](../b.md) [gone](gone.md) [url](https://x.example) [root](/x)' \
+  '[mail](mailto:a@b.example) [here](#top) [tpl]({{REPO_URL}}/x) `[code](nope.md)`' '```' '[fenced](nope2.md)' '```' > "$s/a.md"
+printf '[back](../b.md) [ok](./c.md?raw=1)\n' > "$s/sub/c2.md"
+rc=0; got=$(bash skills/docs-honesty/audit-docs.sh "$s" --no-links 2>&1) || rc=$?; rm -rf "$s"
+{ [ $rc = 1 ] && [ "$(grep -c '^dead' <<<"$got")" = 2 ] && grep -q 'a.md:1  gone.md (no such file)' <<<"$got" &&
+  grep -q 'a.md:1  ../b.md (no such file)' <<<"$got"; } || { echo "audit-docs.sh relative links: exit $rc, got $got"; fail=1; }
 # audit-docs.sh flags a subcommand and a flag the help text doesn't list, and passes the ones it does.
 s=$(mktemp -d); mkdir "$s/docs"
 printf '```sh\n$ jot list --json\njot sync --watch\n```\n' > "$s/docs/usage.md"
