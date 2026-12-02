@@ -372,6 +372,12 @@ printf '#!/bin/sh\n[ "$1" = +%%s ] || exec /bin/date "$@"\nn=$(cat "%s/tick"); e
 { [ $rc = 1 ] && [ "$(grep -c 'ci looks stuck' <<<"$got")" = 1 ] && grep -q 'gh run rerun --job 777 -R o/r' <<<"$got" &&
   grep -q 'timed out after 1 minute, still waiting on: ci' <<<"$got" && ! grep -q 'pr merge' "$ud/calls"; } ||
   { echo "merge-when-green.sh on a stuck check: exit $rc, got: $got"; fail=1; }
+# Two jobs from one live run cost one probe a pass, not one each.
+fx 'repos/o/r/actions/runs/7' '{"status":"in_progress"}'
+fx "repos/o/r/commits/$E/check-runs?per_page=100" '{"check_runs":[{"name":"a","status":"in_progress","details_url":"https://github.com/o/r/actions/runs/7","id":1},{"name":"b","status":"in_progress","details_url":"https://github.com/o/r/actions/runs/7","id":2}]}'
+echo 0 > "$ud/tick"; : > "$ud/calls"; GH_FIXTURES=$ud PATH="$ud/clock:$ud/bin:$PATH" bash $mwg o/r 37 --timeout-min 1 >/dev/null 2>&1 || true
+[ "$(grep -c 'actions/runs/7' "$ud/calls")" = "$(grep -c 'check-runs' "$ud/calls")" ] ||
+  { echo "merge-when-green.sh probed one run more than once a pass: $(grep -c 'actions/runs/7' "$ud/calls") probes, $(grep -c 'check-runs' "$ud/calls") passes"; fail=1; }
 mwg_case 2 "couldn't read the PR" 99
 mwg_case 2 "has no value" 31 --method
 mwg_case 2 "unknown option" 31 --colour red
