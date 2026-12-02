@@ -5,7 +5,7 @@
 # Usage: bash verify-release.sh OWNER/REPO TAG [--pattern GLOB] [--version-cmd "CMD"] [--smoke "CMD"]
 #   Downloads every asset (or those matching --pattern), checks each against the checksum file
 #   (SHA256SUMS, SHA256SUMS.txt, sha256sums.txt or a *checksums.txt), and checks each one's build
-#   attestation came from OWNER/REPO. --version-cmd must print the tag's version (without the v);
+#   attestation came from OWNER/REPO, and against the attached attestation.sigstore.json if there is one. --version-cmd must print the tag's version (without the v);
 #   --smoke must exit 0. In both, {dir} is the folder holding the downloaded assets.
 # Exits 1 on the first check that fails, and prints what passed. It never publishes.
 set -uo pipefail
@@ -18,9 +18,12 @@ done
 dir=$(mktemp -d); trap 'rm -rf "$dir"' EXIT
 fail() { echo "FAIL  $*"; exit 1; }
 
-sums=$(gh release view "$tag" -R "$repo" --json assets --jq '.assets[].name' | grep -iE '^sha256sums(\.txt)?$|checksums\.txt$' | head -1)
+names=$(gh release view "$tag" -R "$repo" --json assets --jq '.assets[].name')
+sums=$(grep -iE '^sha256sums(\.txt)?$|checksums\.txt$' <<<"$names" | head -1)
 [ -n "$sums" ] || fail "no SHA256SUMS, sha256sums.txt or *checksums.txt in $tag"
-gh release download "$tag" -R "$repo" -D "$dir" -p "$sums" -p "${pattern:-*}" || fail "couldn't download the assets of $tag"
+# The attestation bundle that releases.yml attaches, if this release has one.
+bundle=$(grep -x attestation.sigstore.json <<<"$names")
+gh release download "$tag" -R "$repo" -D "$dir" -p "$sums" -p "${pattern:-*}" ${bundle:+-p "$bundle"} || fail "couldn't download the assets of $tag"
 # The checksum file and the release's attestation bundle vouch for the assets, and so does a
 # signature next to the file it signs (jot.sig for jot). Anything else, whatever its name, is an
 # asset and needs its own attestation.
@@ -41,6 +44,14 @@ for f in "$dir"/*; do
   gh attestation verify "$f" --repo "$repo" >/dev/null 2>&1 || fail "no valid build attestation from $repo for $(basename "$f")"
 done
 echo "ok    every asset has a build attestation from $repo"
+# The bundle on the release is what offline verifiers use, so it has to match the assets too.
+if [ -n "$bundle" ]; then
+  for f in "$dir"/*; do
+    proof "$f" && continue
+    gh attestation verify "$f" --bundle "$dir/$bundle" --repo "$repo" >/dev/null 2>&1 || fail "$(basename "$f") doesn't match the attached $bundle"
+  done
+  echo "ok    every asset matches the attached $bundle"
+fi
 if [ -n "$version_cmd" ]; then
   out=$(bash -c "${version_cmd//\{dir\}/$dir}" 2>&1) || fail "--version-cmd failed: $out"
   grep -qF "${tag#v}" <<<"$out" || fail "--version-cmd printed \"$out\", not ${tag#v}"

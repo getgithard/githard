@@ -485,10 +485,15 @@ mkdir "$ud/release"; printf '#!/bin/sh\necho "jot 1.2.0"\n' > "$ud/release/jot"
 fx 'release view' '{"assets":[{"name":"jot"},{"name":"checksums.txt"}]}'; fx 'release download' '{}'; fx 'attestation verify' '{}'
 rc=0; got=$(stub bash skills/releases/verify-release.sh o/r v1.2.0 --pattern jot --version-cmd "sh {dir}/jot" --smoke "sh {dir}/jot" 2>&1) || rc=$?
 { [ $rc = 0 ] && [ "$(grep -c '^ok' <<<"$got")" = 4 ] && grep -q 'is ready to publish' <<<"$got"; } || { echo "verify-release.sh on a good release: exit $rc, got $got"; fail=1; }
-# An attestation bundle on the release vouches for the assets; it isn't checked as one itself.
+# An attestation bundle on the release vouches for the assets; it isn't checked as one itself,
+# but every asset is checked against it.
 echo '{}' > "$ud/release/attestation.sigstore.json"; : > "$ud/calls"
+fx 'release view' '{"assets":[{"name":"jot"},{"name":"checksums.txt"},{"name":"attestation.sigstore.json"}]}'
 rc=0; got=$(stub bash skills/releases/verify-release.sh o/r v1.2.0 2>&1) || rc=$?
-{ [ $rc = 0 ] && grep -q 'attestation verify .*/jot ' "$ud/calls" && ! grep -q 'attestation verify .*sigstore' "$ud/calls"; } ||
+{ grep -q 'attestation verify .*/jot --bundle .*/attestation.sigstore.json' "$ud/calls" &&
+  grep -q '^ok    every asset matches the attached attestation.sigstore.json$' <<<"$got"; } || { echo "verify-release.sh didn't check the bundle: $got"; fail=1; }
+fx 'release view' '{"assets":[{"name":"jot"},{"name":"checksums.txt"}]}' 
+{ [ $rc = 0 ] && grep -q 'attestation verify .*/jot ' "$ud/calls" && ! grep -q 'attestation verify [^ ]*sigstore.json --repo' "$ud/calls"; } ||
   { echo "verify-release.sh with a bundle asset: exit $rc, got $got"; fail=1; }
 # A signature-looking file with nothing beside it to sign is an asset like any other.
 echo '{}' > "$ud/release/jot.sig"; echo x > "$ud/release/installer.pem"; : > "$ud/calls"
