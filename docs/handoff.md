@@ -484,6 +484,8 @@ The CI `coverage` job failed on main from #157 to #175 (89.59%, then 88.81%, aga
 
 **Pool:** back at 10 with #195, a real gap: `audit.sh` calls Dependabot alerts `missing` when GitHub doesn't answer, not only on a 404. It's on the board, sized S.
 
-**Still waiting:** James's approval of the new test_most wording on bestpractices.dev, and the ruleset's approval rule on 7 Dec.
+**Badge:** test_most was already Met. James approved the version_tags_signed wording; it's a silver criterion, not gold. The answer (Met, all five tags Verified) is filled in on the silver edit page, but the permission check blocked Claude from clicking Submit, so James submits it.
+
+**Still waiting:** contributors_unassociated (James's call), #194 in the v0.4.1 draft, and the ruleset's approval rule on 7 Dec.
 
 **Next:** review #133 when it comes in. No M1 to M5 issue is left that GitHard can do alone.
