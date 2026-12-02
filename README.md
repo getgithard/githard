@@ -82,7 +82,7 @@ In Claude Code:
 
 Then ask for what you want in your own words: "set this repo up properly", "can I approve CI on this fork PR?", "cut a release". GitHard picks the skill that fits. If the skills don't show up straight away, start a new session.
 
-The current release is [`githard--v0.2.1`](https://github.com/getgithard/githard/releases/tag/githard--v0.2.1). The [launch post](https://githard.dev/launch/) covers v0.2.0, the release before it. v0.2.1's source is also published as a tarball with a build attestation, which you can check with `gh attestation verify githard--v0.2.1.tar.gz --repo getgithard/githard`. You can also rebuild it yourself and get the same bytes. From a clone, `git archive --format=tar.gz --prefix=githard--v0.2.1/ githard--v0.2.1 | shasum -a 256` prints the hash in the release's `SHA256SUMS`.
+The current release is [`githard--v0.3.0`](https://github.com/getgithard/githard/releases/tag/githard--v0.3.0). The [launch post](https://githard.dev/launch/) covers v0.2.0. v0.3.0's source is also published as a tarball with a build attestation, which you can check with `gh attestation verify githard--v0.3.0.tar.gz --repo getgithard/githard`. You can also rebuild it yourself and get the same bytes. From a clone, `git archive --format=tar.gz --prefix=githard--v0.3.0/ githard--v0.3.0 | shasum -a 256` prints the hash in the release's `SHA256SUMS`.
 
 ## Contributing
 
