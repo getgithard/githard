@@ -421,3 +421,15 @@ Next: review og-orca's PRs as they come, keep the pool at 10, and add each merge
 **Also on or after 7 Dec, James approved this on 1 Dec:** add one required approving review to main's ruleset. Read it first with `gh api repos/getgithard/githard/rulesets`, and change only that rule. Once his reviews are happening, update `two_person_review` on bestpractices.dev.
 
 **Also done:** #163, #165, #167 and #169 are merged. #169 attaches `attestation.sigstore.json` to releases, for Scorecard's Signed-Releases check and offline verification. The v0.4.0 draft has four entries. A second outside contributor, @rr-develop, claimed #155. The pool is at 10, with #166, #168 and #170 new.
+
+## 2026-12-02 04:15 UTC: coverage gate back to green
+
+The CI `coverage` job failed on main from #157 to #175 (89.59%, then 88.81%, against a minimum of 90%), and 14 PRs merged over it. Two things let that happen. `coverage` isn't a required check, and merge-when-green.sh only waited on required ones. I merged the fork PRs by hand without looking at it either.
+
+**Fixed in #178:** merge-when-green.sh now stops on any failing check, required or not. issue-health.sh keeps its jq and GraphQL programs in heredocs. kcov counts each line of a multi-line quoted string as a statement that never runs, so tested code read as 54%. The total is now 91.31%. CONTRIBUTING.md has the heredoc rule. #179 (help wanted) covers the same artifact in audit-docs.sh and unanswered.sh.
+
+**To check coverage locally:** macOS kcov leaks trace lines into tests that capture stderr, so use CI's image through Podman. Run `podman machine start`, then the `docker run` line in #179 with `podman`. Run `podman machine stop` afterwards.
+
+**Also done:** @rr-develop's #177 (org-audit.sh `--skip` by name, fixes #155) is merged and thanked. The v0.4.0 draft has 11 entries. The pool is at 11.
+
+**Waiting on James:** whether `coverage` becomes a required check in main's ruleset (a ruleset change), and the go-ahead for v0.4.0.
