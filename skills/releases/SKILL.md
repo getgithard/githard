@@ -34,7 +34,7 @@ If either doesn't, the release waits, or the open items move to the next milesto
 
 ## Build a draft
 
-Copy `${CLAUDE_SKILL_DIR}/templates/.github/workflows/release.yml` into the repo and replace its build step with the real build. It only runs when someone starts it (**Actions**, then **Release**, then **Run workflow**). It builds into `dist/`, writes `SHA256SUMS`, attests build provenance for every file, and creates a **draft** release that keeps the running notes. It never publishes.
+Copy `${CLAUDE_SKILL_DIR}/templates/.github/workflows/release.yml` into the repo and replace its build step with the real build. It only runs when someone starts it (**Actions**, then **Release**, then **Run workflow**). It builds into `dist/`, writes `SHA256SUMS`, attests build provenance for every file, attaches the attestation bundle as `attestation.sigstore.json`, and creates a **draft** release that keeps the running notes. The bundle on the release is what OpenSSF Scorecard's Signed-Releases check looks for, and it lets anyone verify offline with `gh attestation verify FILE --bundle attestation.sigstore.json --repo OWNER/REPO`. It never publishes.
 
 ## Check it before anyone publishes
 
