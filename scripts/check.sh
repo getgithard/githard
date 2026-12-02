@@ -450,6 +450,10 @@ rc=0; got=$(stub bash skills/openssf-badge/check-headers.sh https://good.example
 rc=0; got=$(stub bash skills/openssf-badge/check-headers.sh https://weak.example 2>&1) || rc=$?
 { [ $rc = 1 ] && [ "$(grep -c '^missing' <<<"$got")" = 4 ] && grep -q '^note' <<<"$got"; } || { echo "check-headers.sh on a weak site: exit $rc, got $got"; fail=1; }
 rc=0; stub bash skills/openssf-badge/check-headers.sh >/dev/null 2>&1 || rc=$?; [ $rc = 2 ] || { echo "check-headers.sh with no URL: exit $rc"; fail=1; }
+rc=0; got=$(stub bash skills/openssf-badge/check-headers.sh https://silent.example 2>&1) || rc=$?
+{ [ $rc = 2 ] && grep -q "^unknown  https://silent.example (no answer)$" <<<"$got" && ! grep -q "^ok" <<<"$got"; } || { echo "check-headers.sh on a silent site: exit $rc, got $got"; fail=1; }
+rc=0; got=$(stub bash skills/openssf-badge/check-headers.sh https://weak.example https://silent.example 2>&1) || rc=$?
+{ [ $rc = 1 ] && grep -q "^unknown" <<<"$got"; } || { echo "check-headers.sh with a weak and a silent site: exit $rc, got $got"; fail=1; }
 
 # org-audit.sh: a set-up org passes, --skip turns a gap into skipped, and an empty one is flagged.
 fx 'orgs/o' '{"name":"O","description":"d","blog":"https://o.example","email":"hi@o.example","is_verified":false,"two_factor_requirement_enabled":true,"web_commit_signoff_required":true,"default_repository_permission":"read"}'

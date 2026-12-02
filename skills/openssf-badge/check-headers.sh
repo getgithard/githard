@@ -9,14 +9,15 @@
 #   X-Content-Type-Options         nosniff
 #   frame protection               X-Frame-Options DENY/SAMEORIGIN, or CSP frame-ancestors
 #   Referrer-Policy is reported as a note: worth setting, but not one of the criterion's headers.
-# Exits 1 if any URL misses one.
+# Exits 1 if any URL misses one, otherwise 2 if any URL did not answer, otherwise 0.
 set -uo pipefail
 [ $# -gt 0 ] || { echo "usage: bash check-headers.sh URL [URL...]"; exit 2; }
 status=0
+noanswer=0
 for url in "$@"; do
   # Keep only the last response's headers, after any redirects.
   h=$(curl -sIL --max-time 15 "$url" | tr -d '\r' | awk '/^HTTP\//{buf=""} {buf=buf $0 "\n"} END{printf "%s", buf}') ||
-    { echo "unknown  $url (no answer)"; status=1; continue; }
+    { echo "unknown  $url (no answer)"; noanswer=1; continue; }
   get() { grep -i "^$1:" <<<"$h" | head -1 | cut -d: -f2- | sed 's/^ *//'; }
   fail() { echo "missing  $url  $1"; status=1; }
   csp=$(get content-security-policy)
@@ -34,5 +35,7 @@ for url in "$@"; do
   rp=$(get referrer-policy | tr '[:upper:]' '[:lower:]')
   { [ -n "$rp" ] && [[ $rp != *unsafe-url* ]]; } || echo "note     $url  Referrer-Policy: consider strict-origin-when-cross-origin (got: ${rp:-none})"
 done
-[ $status = 0 ] && echo "ok       every URL sends hardened headers"
-exit $status
+[ $status = 0 ] && [ $noanswer = 0 ] && echo "ok       every URL sends hardened headers"
+[ $status = 0 ] || exit 1
+[ $noanswer = 0 ] || exit 2
+exit 0
