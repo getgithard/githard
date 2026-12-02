@@ -2,6 +2,23 @@
 
 Each skill has its own folder here, `skills/<name>/SKILL.md`, plus any reference files it needs.
 
+## Reading the output
+
+Most scripts print one line per check, starting with a status word:
+
+- `ok`: the check passed.
+- `missing`: something the check looks for is absent or wrong, such as a header or a file.
+- `skipped`: the check did not run on purpose, such as a plugin that is not in `vetted.tsv`.
+- `unknown`: GitHub or the network did not answer, so the check could not decide. `unknown` is never reported as `ok`; the script exits 2 instead.
+
+Most scripts exit 0 when everything is clean, 1 when something needs fixing, and 2 when the check could not be made (no answer from GitHub, or a bad argument). The header comment of each script says which codes it uses.
+
+Not every script follows the pattern. `audit-docs.sh` prints `dead` for a link or a command that does not exist, and exits 1:
+
+```
+dead     docs/a.md:3  nope.md (no such file)
+```
+
 Built so far:
 
 - [`using-githard`](using-githard/SKILL.md): the front door. It works out which skill fits your request, and tells you plainly when that skill isn't built yet.
