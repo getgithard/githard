@@ -16,8 +16,11 @@ fi
 r=$(curl -sf --max-time 20 "https://api.securityscorecards.dev/projects/github.com/$repo") ||
   { echo "unknown  no published Scorecard for $repo yet. Add the Scorecard workflow and let it run once."; exit 2; }
 jq -r '"score    \(.score)/10, from commit \(.repo.commit[0:7]) on \(.date[0:10])"' <<<"$r"
-jq -r '.checks | sort_by(.score) | .[] | select(.score < 10) |
+read -r -d '' checks <<'JQ'
+.checks | sort_by(.score) | .[] | select(.score < 10) |
   (if .score < 0 then "not scored" elif (.name | IN("Code-Review", "Contributors", "Maintained")) then "needs others" else "fixable" end) as $kind
-  | "\($kind | . + "        "[0:(13 - length)])\(.name): \(if .score < 0 then "n/a" else "\(.score)/10" end). \(.reason)"' <<<"$r"
+  | "\($kind | . + "        "[0:(13 - length)])\(.name): \(if .score < 0 then "n/a" else "\(.score)/10" end). \(.reason)"
+JQ
+jq -r "$checks" <<<"$r"
 [ -z "$min" ] || jq -e --argjson m "$min" '.score >= $m' <<<"$r" >/dev/null ||
   { echo "below    the score is under the minimum of $min"; exit 1; }
