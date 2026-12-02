@@ -346,6 +346,10 @@ fx 'run view' 'curl: (22) The requested URL returned error: 503'; fx 'run rerun'
 mwg_case 1 "still failing after 2 reruns: ci" 35
 D=$(printf 'd%.0s' {1..40}); pr 36 false open "$D"; runs "$D" failure https://ci.example/runs/1
 mwg_case 1 "not a GitHub Actions run" 36
+# A failing check the ruleset doesn't require still stops the merge.
+F=$(printf 'f%.0s' {1..40}); pr 38 false open "$F"; fx 'run view' 'total 88.81% of statements, minimum 90%'
+fx "repos/o/r/commits/$F/check-runs?per_page=100" '{"check_runs":[{"name":"ci","status":"completed","conclusion":"success"},{"name":"coverage","status":"completed","conclusion":"failure","details_url":"https://github.com/o/r/actions/runs/8"}]}'
+mwg_case 1 "real failure in: coverage" 38 --require ci
 mwg_case 1 "timed out after 0 minutes" 31 --timeout-min 0
 # A check left in_progress after its run finished is named once, with the job rerun, and never merged.
 # date jumps 31 seconds a call here, so the one-minute timeout passes in a few loops.
