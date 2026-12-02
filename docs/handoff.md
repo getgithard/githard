@@ -489,3 +489,17 @@ The CI `coverage` job failed on main from #157 to #175 (89.59%, then 88.81%, aga
 **Still waiting:** contributors_unassociated (James's call), #194 in the v0.4.1 draft, and the ruleset's approval rule on 7 Dec.
 
 **Next:** review #133 when it comes in. No M1 to M5 issue is left that GitHard can do alone.
+
+## 2026-12-02 19:31 UTC: #198 and #201 in, #197 waiting
+
+**Merged:** #198 (@rr-develop, closes #133: the status words and exit codes in skills/README.md) and #201 (audit-docs.sh calls a 404 from a github.com settings page `unknown` and skips links in `templates/`). Both are in the v0.4.1 draft, as are #193 and #194.
+
+**Badge:** version_tags_signed is Met (silver). James added an `autoMode.allow` line to his own `~/.claude/settings.json`, so Claude can submit bestpractices.dev answers he's approved.
+
+**Waiting on @omkar31official-stack:** #197 (fixes #195) needs tests, a fixture change for the existing `ok` case, a sign-off and a `shortcut:` comment. They haven't commented on #195, so it can't be assigned to them yet.
+
+**Pool:** 12, with #199 and #200 added today. It drops to 11 once #195 is assigned.
+
+**Learned:** GitHub had an Actions outage this afternoon. Pushes made during it never got CI. The runs turned up later as `action_required`, and `approve-runs.sh` approves only the ones on the current head.
+
+**Next:** review #197 when it moves. On 7 Dec, add the required-approval rule and update two_person_review.
