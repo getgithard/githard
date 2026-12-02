@@ -9,7 +9,7 @@ Most scripts print one line per check, starting with a status word:
 - `ok`: the check passed.
 - `missing`: something the check looks for is absent or wrong, such as a header or a file.
 - `skipped`: the check did not run on purpose, such as a plugin that is not in `vetted.tsv`.
-- `unknown`: the check could not decide, usually because GitHub or the network did not answer, or because only an owner can see the setting. `unknown` is never reported as `ok`. Whether it changes the exit code depends on the script: `audit.sh`, `audit-docs.sh` and `org-audit.sh` exit by their count of `missing` lines, and a script that cannot reach GitHub at all exits 2.
+- `unknown`: the check could not decide, usually because GitHub or the network did not answer, or because only an owner can see the setting. `unknown` is never reported as `ok`, and it never counts as a pass: a check that could not run must not look like one that passed. `audit.sh` exits 1 only for `missing` lines, so an `unknown` line leaves its exit code alone and the lines must be read; `org-audit.sh` exits 2 when GitHub does not answer at all.
 
 Most scripts exit 0 when everything is clean, 1 when something needs fixing, and 2 when the check could not be made (no answer from GitHub, or a bad argument). The header comment of each script says which codes it uses.
 
@@ -19,7 +19,7 @@ Not every script follows the pattern. `audit-docs.sh` prints `dead` for a link o
 dead     docs/a.md:3  nope.md (no such file)
 ```
 
-Some scripts make changes or print a value rather than report checks, so they do not use these words: `agent-toolkit/toolkit.sh` prints the plugins it recommends (and `skipped` for one not in `vetted.tsv`); `docs-honesty/audit-docs.sh` is the `dead` case above; `repo-setup/bootstrap-repo.sh` and `org-setup/bootstrap-dotgithub.sh` create or update repos; `repo-setup/fill-templates.sh` fills in template placeholders; `openssf-badge/add-spdx.sh` adds copyright and SPDX lines, and with `--check` only reports, exiting 1 if files need them; `releases/next-version.sh` prints the next version (exit 0) or refuses a bad tag (exit 2); `merging/merge-queue.sh` merges PRs in turn and reports each one.
+Scripts that make changes or print a value rather than report checks work differently: `docs-honesty/audit-docs.sh` (see above), `org-setup/bootstrap-dotgithub.sh`, `repo-setup/bootstrap-repo.sh`, `repo-setup/fill-templates.sh`, `openssf-badge/add-spdx.sh`, `releases/next-version.sh` and `merging/merge-queue.sh`.
 
 Built so far:
 
