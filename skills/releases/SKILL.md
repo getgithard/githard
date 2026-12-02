@@ -43,7 +43,7 @@ bash ${CLAUDE_SKILL_DIR}/verify-release.sh OWNER/REPO v1.3.0 \
   --version-cmd '{dir}/mytool --version' --smoke '{dir}/mytool selftest'
 ```
 
-It downloads the assets (`--pattern '*linux*'` for some of them), checks each against `SHA256SUMS`, `SHA256SUMS.txt`, `sha256sums.txt` or `*checksums.txt`, checks each has a build attestation from that repo, then runs the version command and the smoke test, where `{dir}` is the download folder. Any failure stops it. Publish only after it passes: `gh release edit v1.3.0 --draft=false`.
+It downloads the assets (`--pattern '*linux*'` for some of them), checks each against `SHA256SUMS`, `SHA256SUMS.txt`, `sha256sums.txt` or `*checksums.txt`, checks each has a build attestation from that repo and, when the release carries `attestation.sigstore.json`, that each matches it too, then runs the version command and the smoke test, where `{dir}` is the download folder. Any failure stops it. Publish only after it passes: `gh release edit v1.3.0 --draft=false`.
 
 The version and smoke commands run the downloaded build on your machine. Use them only on your own project's release.
 

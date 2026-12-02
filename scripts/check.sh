@@ -88,7 +88,7 @@ for log in "AssertionError: expected 3 to equal 4" "npm ERR! Missing script: tes
   [ "$(echo "$log" | bash $mwg --classify)" = real ] || { echo "merge-when-green.sh called a real failure a flake: $log"; fail=1; }
 done
 # audit-docs.sh ignores URLs inside code: they're examples.
-s=$(mktemp -d); printf '```\nhttps://example.invalid/x\n```\nSee `https://example.invalid/y`.\n' > "$s/a.md"
+s=$(mktemp -d); printf '```\nhttps://example.invalid/x\n```\nSee `https://example.invalid/y`.\n- item\n  ```\n  https://example.invalid/z\n  ```\n~~~\nhttps://example.invalid/w\n~~~\n' > "$s/a.md"
 [ -z "$(bash skills/docs-honesty/audit-docs.sh "$s" 2>&1)" ] || { echo "audit-docs.sh checked URLs inside code"; fail=1; }
 rm -rf "$s"
 
@@ -107,6 +107,42 @@ rc=0; got=$(bash skills/docs-honesty/audit-docs.sh "$s" --no-links 2>&1) || rc=$
 { [ $rc = 1 ] && [ "$(grep -c '^dead' <<<"$got")" = 3 ] && grep -q 'b.md#gone (no such heading)' <<<"$got" &&
   grep -q '#missing (no such heading)' <<<"$got" && grep -q 'b.md#not-a-heading (no such heading)' <<<"$got"; } ||
   { echo "audit-docs.sh anchors: exit $rc, got $got"; fail=1; }
+# audit-docs.sh treats indented and ~~~ fences as code: no links checked, no headings collected, commands still read.
+s=$(mktemp -d)
+printf '%s\n' '- item' '  ```' '  [fenced](nope.md)' '  ## Not a heading' '  $ jot push' '  ```' '~~~' '[tilde](nope2.md)' '## Nor this' 'jot sync' '~~~' \
+  '[a](#not-a-heading) [b](#nor-this)' > "$s/a.md"
+rc=0; got=$(bash skills/docs-honesty/audit-docs.sh "$s" --no-links --tool jot --help-cmd "printf list" 2>&1) || rc=$?; rm -rf "$s"
+{ [ $rc = 1 ] && [ "$(grep -c '^dead' <<<"$got")" = 2 ] && grep -q '#not-a-heading (no such heading)' <<<"$got" && grep -q '#nor-this (no such heading)' <<<"$got" &&
+  grep -q 'a.md:5  .jot push. isn.t in the help' <<<"$got" && grep -q 'a.md:10  .jot sync. isn.t in the help' <<<"$got"; } ||
+  { echo "audit-docs.sh fences: exit $rc, got $got"; fail=1; }
+# audit-docs.sh slugs a heading that holds a link by the link's text, as GitHub does.
+s=$(mktemp -d); printf '%s\n' '## [Install](https://x.example) now' '## Run `jot` with [the docs](b.md) open' > "$s/b.md"
+printf '%s\n' '[a](b.md#install-now) [b](b.md#run-jot-with-the-docs-open) [c](b.md#installhttpsxexample-now)' > "$s/a.md"
+rc=0; got=$(bash skills/docs-honesty/audit-docs.sh "$s" --no-links 2>&1) || rc=$?; rm -rf "$s"
+{ [ $rc = 1 ] && [ "$(grep -c '^dead' <<<"$got")" = 1 ] && grep -q 'b.md#installhttpsxexample-now (no such heading)' <<<"$got"; } ||
+  { echo "audit-docs.sh headings with links: exit $rc, got $got"; fail=1; }
+# audit-docs.sh counts setext headings and HTML name= and id= attributes as anchors.
+s=$(mktemp -d); printf '%s\n' 'Setup guide' '===========' '' 'Second part' '---' '' 'Plain text.' '' '---' '' '<a name="old-name"></a>' \
+  '<h3 align="center" id="custom">X</h3>' "<a id='single'></a>" '`<a id="in-code">`' > "$s/b.md"
+printf '%s\n' '[a](b.md#setup-guide) [b](b.md#second-part) [c](b.md#old-name) [d](b.md#custom) [e](b.md#single) [f](b.md#plain-text) [g](b.md#in-code)' > "$s/a.md"
+rc=0; got=$(bash skills/docs-honesty/audit-docs.sh "$s" --no-links 2>&1) || rc=$?; rm -rf "$s"
+{ [ $rc = 1 ] && [ "$(grep -c '^dead' <<<"$got")" = 2 ] && grep -q 'b.md#plain-text (no such heading)' <<<"$got" && grep -q 'b.md#in-code (no such heading)' <<<"$got"; } ||
+  { echo "audit-docs.sh setext and HTML anchors: exit $rc, got $got"; fail=1; }
+# audit-docs.sh reads %20, <angle bracket> targets and one level of (parentheses), and leaves #L12 line anchors alone.
+s=$(mktemp -d); printf '# X\n' > "$s/b.md"; touch "$s/my file.md" "$s/a(1).md"
+printf '%s\n' '[a](my%20file.md) [b](<my file.md>) [c](b.md#L12) [d](b.md#L3-L9) [e](a(1).md) (see [f](b.md)) [g](<gone file.md>) [h](b.md#L12x)' > "$s/a.md"
+rc=0; got=$(bash skills/docs-honesty/audit-docs.sh "$s" --no-links 2>&1) || rc=$?; rm -rf "$s"
+{ [ $rc = 1 ] && [ "$(grep -c '^dead' <<<"$got")" = 2 ] && grep -q 'a.md:1  gone file.md (no such file)' <<<"$got" && grep -q 'b.md#L12x (no such heading)' <<<"$got"; } ||
+  { echo "audit-docs.sh link targets: exit $rc, got $got"; fail=1; }
+# audit-docs.sh keeps the file and line right when a path has a colon in it.
+s=$(mktemp -d); mkdir "$s/a:b"; printf '%s\n' '[gone](gone.md)' '```' 'jot sync' '```' > "$s/a:b/a.md"
+rc=0; got=$(bash skills/docs-honesty/audit-docs.sh "$s" --no-links --tool jot --help-cmd "printf list" 2>&1) || rc=$?; rm -rf "$s"
+{ [ $rc = 1 ] && [ "$(wc -l <<<"$got")" -eq 2 ] && grep -q 'a:b/a.md:1  gone.md (no such file)' <<<"$got" && grep -q 'a:b/a.md:3  .jot sync. isn.t in the help' <<<"$got"; } ||
+  { echo "audit-docs.sh paths with a colon: exit $rc, got $got"; fail=1; }
+# audit-docs.sh given one file reports each finding once.
+s=$(mktemp -d); echo '[gone](gone.md)' > "$s/a.md"
+rc=0; got=$(bash skills/docs-honesty/audit-docs.sh "$s/a.md" --no-links 2>&1) || rc=$?; rm -rf "$s"
+{ [ $rc = 1 ] && [ "$(grep -c '^dead' <<<"$got")" = 1 ]; } || { echo "audit-docs.sh single file: exit $rc, got $got"; fail=1; }
 # audit-docs.sh flags a subcommand and a flag the help text doesn't list, and passes the ones it does.
 s=$(mktemp -d); mkdir "$s/docs"
 printf '```sh\n$ jot list --json\njot sync --watch\n```\n' > "$s/docs/usage.md"
@@ -287,6 +323,7 @@ for c in ":0" "--min 7:0" "--min 7.5:1" "--min 10:1" "--min ten:2" "--min 11:2" 
   [ $rc = "${c##*:}" ] || { echo "scorecard-check.sh ${c%:*} on 7.3: exit $rc, wanted ${c##*:}"; fail=1; }
 done
 # issue-health.sh counts a writers-wanted issue toward the pool
+fx 'graphql' '{"data":{"repository":{"owner":{"projectsV2":{"totalCount":0}}}}}'
 fx 'issue list' '[{"number":3,"title":"Write the sync page","body":"Done when: it ships","milestone":{"title":"M1"},"issueType":{"name":"Task"},"assignees":[],"labels":[{"name":"writers wanted"}]}]'
 stub bash skills/issues-and-roadmap/issue-health.sh o/r 1 2>&1 | grep -qx 'pool     1 ready to pick up, target 1' ||
   { echo "issue-health.sh didn't count a writers-wanted issue in the pool"; fail=1; }
@@ -298,22 +335,26 @@ mwg_case() {
   local want_rc=$1 want=$2; shift 2; rc=0; got=$(stub bash $mwg o/r "$@" 2>&1) || rc=$?
   { [ $rc = "$want_rc" ] && grep -q "$want" <<<"$got"; } || { echo "merge-when-green.sh $*: exit $rc, wanted $want_rc and '$want', got: $got"; fail=1; }
 }
-pr 31 false open "$B"; runs "$B" success x/runs/5
+pr 31 false open "$B"; runs "$B" success https://github.com/o/r/actions/runs/5
 mwg_case 0 "green on bbbbbbb, merging" 31 --require ci --method squash
 pr 32 true closed "$B"; mwg_case 0 "already merged" 32
 pr 33 false closed "$B"; mwg_case 1 "closed without merging" 33
 pr 34 false open "$B"; mwg_case 2 "head moved" 34 --head "$A"
-C=$(printf 'c%.0s' {1..40}); pr 35 false open "$C"; runs "$C" failure x/runs/6
+C=$(printf 'c%.0s' {1..40}); pr 35 false open "$C"; runs "$C" failure https://github.com/o/r/actions/runs/6
 fx 'run view' 'AssertionError: expected 3 to equal 4'; mwg_case 1 "real failure in: ci" 35
 fx 'run view' 'curl: (22) The requested URL returned error: 503'; fx 'run rerun' '{}'
 mwg_case 1 "still failing after 2 reruns: ci" 35
-D=$(printf 'd%.0s' {1..40}); pr 36 false open "$D"; runs "$D" failure https://ci.example/build/1
+D=$(printf 'd%.0s' {1..40}); pr 36 false open "$D"; runs "$D" failure https://ci.example/runs/1
 mwg_case 1 "not a GitHub Actions run" 36
+# A failing check the ruleset doesn't require still stops the merge.
+F=$(printf 'f%.0s' {1..40}); pr 38 false open "$F"; fx 'run view' 'total 88.81% of statements, minimum 90%'
+fx "repos/o/r/commits/$F/check-runs?per_page=100" '{"check_runs":[{"name":"ci","status":"completed","conclusion":"success"},{"name":"coverage","status":"completed","conclusion":"failure","details_url":"https://github.com/o/r/actions/runs/8"}]}'
+mwg_case 1 "real failure in: coverage" 38 --require ci
 mwg_case 1 "timed out after 0 minutes" 31 --timeout-min 0
 # A check left in_progress after its run finished is named once, with the job rerun, and never merged.
 # date jumps 31 seconds a call here, so the one-minute timeout passes in a few loops.
 E=$(printf 'e%.0s' {1..40}); pr 37 false open "$E"; fx 'repos/o/r/actions/runs/7' '{"status":"completed"}'
-fx "repos/o/r/commits/$E/check-runs?per_page=100" '{"check_runs":[{"name":"ci","status":"in_progress","conclusion":null,"details_url":"x/runs/7","id":777}]}'
+fx "repos/o/r/commits/$E/check-runs?per_page=100" '{"check_runs":[{"name":"ci","status":"in_progress","conclusion":null,"details_url":"https://github.com/o/r/actions/runs/7","id":777}]}'
 mkdir -p "$ud/clock"; echo 0 > "$ud/tick"
 printf '#!/bin/sh\n[ "$1" = +%%s ] || exec /bin/date "$@"\nn=$(cat "%s/tick"); echo $((n + 31)) > "%s/tick"; echo $((1000000 + n))\n' "$ud" "$ud" > "$ud/clock/date"; chmod +x "$ud/clock/date"
 : > "$ud/calls"; rc=0; got=$(GH_FIXTURES=$ud PATH="$ud/clock:$ud/bin:$PATH" bash $mwg o/r 37 --require ci --timeout-min 1 2>&1) || rc=$?
@@ -331,6 +372,9 @@ rc=0; stub bash skills/merging/merge-queue.sh o/r >/dev/null 2>&1 || rc=$?; [ $r
 # merge-queue.sh hands --method and --timeout-min to every merge, and won't take a flag value as a PR.
 : > "$ud/calls"; rc=0; stub bash skills/merging/merge-queue.sh o/r --method rebase --timeout-min 5 31 >/dev/null 2>&1 || rc=$?
 { [ $rc = 0 ] && grep -q '^pr merge 31 -R o/r --rebase' "$ud/calls"; } || { echo "merge-queue.sh --method rebase: exit $rc, calls: $(grep 'pr merge' "$ud/calls")"; fail=1; }
+# ...and --timeout-min too: PR 37's check never finishes, and the fast clock makes one minute pass.
+echo 0 > "$ud/tick"; got=$(GH_FIXTURES=$ud PATH="$ud/clock:$ud/bin:$PATH" bash skills/merging/merge-queue.sh o/r --timeout-min 1 37 2>&1) || true
+grep -q 'timed out after 1 minute,' <<<"$got" || { echo "merge-queue.sh didn't pass --timeout-min on: $got"; fail=1; }
 for c in "--method 31" "--timeout-min" "31 --colour" "abc"; do rc=0; read -ra a <<<"$c"; stub bash skills/merging/merge-queue.sh o/r "${a[@]}" >/dev/null 2>&1 || rc=$?
   [ $rc = 2 ] || { echo "merge-queue.sh $c: exit $rc, wanted 2"; fail=1; }; done
 
@@ -451,12 +495,22 @@ mkdir "$ud/release"; printf '#!/bin/sh\necho "jot 1.2.0"\n' > "$ud/release/jot"
 fx 'release view' '{"assets":[{"name":"jot"},{"name":"checksums.txt"}]}'; fx 'release download' '{}'; fx 'attestation verify' '{}'
 rc=0; got=$(stub bash skills/releases/verify-release.sh o/r v1.2.0 --pattern jot --version-cmd "sh {dir}/jot" --smoke "sh {dir}/jot" 2>&1) || rc=$?
 { [ $rc = 0 ] && [ "$(grep -c '^ok' <<<"$got")" = 4 ] && grep -q 'is ready to publish' <<<"$got"; } || { echo "verify-release.sh on a good release: exit $rc, got $got"; fail=1; }
-# An attestation bundle on the release vouches for the assets; it isn't checked as one itself.
+# An attestation bundle on the release vouches for the assets; it isn't checked as one itself,
+# but every asset is checked against it.
 echo '{}' > "$ud/release/attestation.sigstore.json"; : > "$ud/calls"
+fx 'release view' '{"assets":[{"name":"jot"},{"name":"checksums.txt"},{"name":"attestation.sigstore.json"}]}'
 rc=0; got=$(stub bash skills/releases/verify-release.sh o/r v1.2.0 2>&1) || rc=$?
-{ [ $rc = 0 ] && grep -q 'attestation verify .*/jot ' "$ud/calls" && ! grep -q 'attestation verify .*sigstore' "$ud/calls"; } ||
+{ grep -q 'attestation verify .*/jot --bundle .*/attestation.sigstore.json' "$ud/calls" &&
+  grep -q '^ok    every asset matches the attached attestation.sigstore.json$' <<<"$got"; } || { echo "verify-release.sh didn't check the bundle: $got"; fail=1; }
+fx 'release view' '{"assets":[{"name":"jot"},{"name":"checksums.txt"}]}' 
+{ [ $rc = 0 ] && grep -q 'attestation verify .*/jot ' "$ud/calls" && ! grep -q 'attestation verify [^ ]*sigstore.json --repo' "$ud/calls"; } ||
   { echo "verify-release.sh with a bundle asset: exit $rc, got $got"; fail=1; }
-rm "$ud/release/attestation.sigstore.json"
+# A signature-looking file with nothing beside it to sign is an asset like any other.
+echo '{}' > "$ud/release/jot.sig"; echo x > "$ud/release/installer.pem"; : > "$ud/calls"
+stub bash skills/releases/verify-release.sh o/r v1.2.0 >/dev/null 2>&1 || true
+{ grep -q 'attestation verify .*/installer.pem ' "$ud/calls" && ! grep -q 'attestation verify .*/jot.sig ' "$ud/calls"; } ||
+  { echo "verify-release.sh exempted the wrong files: $(grep 'attestation verify' "$ud/calls")"; fail=1; }
+rm "$ud/release/attestation.sigstore.json" "$ud/release/jot.sig" "$ud/release/installer.pem"
 rc=0; got=$(stub bash skills/releases/verify-release.sh o/r v1.3.0 --version-cmd "sh {dir}/jot" 2>&1) || rc=$?
 { [ $rc = 1 ] && grep -q 'not 1.3.0' <<<"$got"; } || { echo "verify-release.sh missed a wrong version: exit $rc, got $got"; fail=1; }
 # verify-release.sh also finds a lowercase sha256sums.txt.
@@ -503,8 +557,8 @@ needs    #3 Unsized  (no size)' ] || { echo "issue-health.sh board cards: got $g
 fx 'graphql' '{"data":{"repository":{"owner":{"projectsV2":{"totalCount":0}},"issues":{"nodes":[{"number":2,"projectItems":{"nodes":[]}}]}}}}'
 got=$(stub bash skills/issues-and-roadmap/issue-health.sh o/r 1 2>&1) || true
 grep -q '^needs' <<<"$got" && { echo "issue-health.sh asked for cards with no board: got $got"; fail=1; }
-rm "$ud/graphql.json"; got=$(stub bash skills/issues-and-roadmap/issue-health.sh o/r 1 2>&1) || true
-grep -qx "unknown  board cards (GitHub didn't answer)" <<<"$got" || { echo "issue-health.sh when the board query fails: got $got"; fail=1; }
+rm "$ud/graphql.json"; rc=0; got=$(stub bash skills/issues-and-roadmap/issue-health.sh o/r 0 2>&1) || rc=$?
+{ [ $rc = 2 ] && grep -q "^unknown  board cards (GitHub didn't answer" <<<"$got"; } || { echo "issue-health.sh when the board query fails: exit $rc, got $got"; fail=1; }
 rm -f "$ud/issue_list.json"; rc=0; stub bash skills/issues-and-roadmap/issue-health.sh o/r >/dev/null 2>&1 || rc=$?
 [ $rc = 2 ] || { echo "issue-health.sh when GitHub doesn't answer: exit $rc"; fail=1; }
 # traffic.sh appends a dated total and a line per referrer to the snapshot file.
