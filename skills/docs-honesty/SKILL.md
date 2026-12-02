@@ -26,7 +26,7 @@ For the two checks a script can do, links and flags:
 bash ${CLAUDE_SKILL_DIR}/audit-docs.sh docs/ --tool jot --help-cmd "./dist/jot --help"
 ```
 
-It prints `dead` for each link that answers 4xx or 5xx, and for each relative link to a file or heading that isn't there (checked from the linking file's folder, even with `--no-links`), `unknown` for one that doesn't answer, and `untrue` for each subcommand or `--flag` in a code block that the released help doesn't list. Run `--help-cmd` against the released build, not `main`. It exits 1 if anything is untrue.
+It prints `dead` for each link that answers 4xx or 5xx, and for each relative link to a file or heading that isn't there (checked from the linking file's folder, even with `--no-links`). It prints `unknown` for a link that doesn't answer, refuses an automated check (401, 403, 429), or is a github.com settings page that only a signed-in owner can see, and `untrue` for each subcommand or `--flag` in a code block that the released help doesn't list. Run `--help-cmd` against the released build, not `main`. It leaves relative links in a `templates/` folder alone, since they point into the repo the template is copied to. It exits 1 if anything is untrue.
 
 Fix what the audit finds in one PR, with one line per fix in its description. Anything that would mean claiming an unreleased feature becomes an issue for the next release instead.
 
