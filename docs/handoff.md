@@ -515,3 +515,15 @@ The CI `coverage` job failed on main from #157 to #175 (89.59%, then 88.81%, aga
 **Note:** contributor code isn't run on James's Mac (the permission check blocks a local checkout of a fork PR). Read the diff, approve the CI runs with `approve-runs.sh`, and let CI test it.
 
 **Next:** review #197 when it moves. On 7 Dec, add the required-approval rule and update two_person_review.
+
+## 2026-12-03 03:32 UTC: githard v0.4.1 shipped
+
+**Done:** v0.4.1 is published as Latest, with eight changes (#188, #189, #190, #193, #194, #198, #201, #203), three of them from @rr-develop. Before tagging, the evals for contributors, docs-honesty, merging, openssf-badge, releases and security-baseline passed with GitHard: 22 cases, all 66 runs, $18.50. #205 bumped plugin.json. The tag is signed and Verified. `verify-release.sh` passed, including a smoke test that the tarball's plugin.json says 0.4.1, and a local `git archive --format=tar.gz` gives the same SHA-256. Every PR in it has a "shipped" comment. The README and ROADMAP (#206), githard.dev and docs.githard.dev (githard-site#18) name v0.4.1, and both sites are live. The v0.4.2 draft is started.
+
+**Installed copy:** the marketplace update pulled 0.4.1 into the plugin cache. A new session loads it.
+
+**Waiting on @omkar31official-stack:** #197 (fixes #195), unchanged since review.
+
+**Pool:** 11, target 10.
+
+**Next:** review #197 when it moves. On 7 Dec, add the required-approval rule to main's ruleset and update two_person_review on bestpractices.dev.
