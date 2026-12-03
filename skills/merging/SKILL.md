@@ -22,6 +22,7 @@ bash ${CLAUDE_SKILL_DIR}/merge-when-green.sh OWNER/REPO <PR> [--method squash] [
 - If a check fails, it reads the failed job's log. When every failure looks like a download flake (a 5xx, a timeout, a reset, DNS), it reruns only the failed jobs, at most twice. Anything else is a real failure: it stops and says which check.
 - Now and then GitHub leaves a check saying `in_progress` after its run has finished, and it would wait forever. When the run is done but the check isn't, the script names the check once and prints `gh run rerun --job <ID>`, which clears it. It keeps waiting, and it never merges past it. A timeout names every check it was still waiting on.
 - An empty or failed answer from GitHub means "unknown, ask again", never "done".
+- If a push gets no checks at all, not even queued ones, GitHub may have dropped the event. Look at https://www.githubstatus.com before you touch the workflow. On your own branch, an empty commit (`git commit --allow-empty -s`) starts CI again. Closing and reopening the PR may not. On a fork PR, the missed runs can turn up later, waiting for approval, so check with `fork-pr-safety`'s `approve-runs.sh` before asking the contributor to push.
 
 Exit 0 means merged. Exit 1 means a real failure or a timeout. Exit 2 means it refused (a fork PR, or a head that moved off `--head`) or couldn't read the PR or the ruleset.
 
