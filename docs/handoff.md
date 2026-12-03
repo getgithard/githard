@@ -527,3 +527,17 @@ The CI `coverage` job failed on main from #157 to #175 (89.59%, then 88.81%, aga
 **Pool:** 11, target 10.
 
 **Next:** review #197 when it moves. On 7 Dec, add the required-approval rule to main's ruleset and update two_person_review on bestpractices.dev.
+
+## 2026-12-03 14:33 UTC: quiet, restarting for a Claude Code update
+
+**Done since the last save point:** #208 (what to do when a push gets no CI at all) is merged and in the v0.4.2 draft. `main` is at 1d224cb. No other PR is open except #197.
+
+**Waiting on @omkar31official-stack:** #197 (fixes #195), unchanged since 2 Dec 16:21 UTC. It still needs tests (the `ok` fixture as `HTTP/2.0 204 No Content`, a 404 case, a no-fixture case), a sign-off and a `shortcut:` comment. #195 can't be assigned until they comment on it.
+
+**Pool:** 11, target 10.
+
+**Watcher:** the background poll (every 10 minutes, for comments, new issues, PR pushes and reviews) ends with this session. A new session should start one again.
+
+**James's calls:** on or after 7 Dec, the required-approval rule on main's ruleset, then two_person_review on bestpractices.dev. Whenever he likes: contributors_unassociated (gold).
+
+**Next:** start the watcher, then review #197 when it moves. The new session loads plugin 0.4.1.
