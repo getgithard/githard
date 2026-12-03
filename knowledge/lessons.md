@@ -52,6 +52,7 @@ These are field notes, not finished skill text. When a skill uses one, it should
 - **Merge one PR at a time, and ride out CI flakes:** rerun only the failed jobs when every failure is a download that failed (a 5xx, a timeout or a reset), up to a limit. Anything else is a real failure.
 - **Mind the API limit.** GitHub allows 5,000 GraphQL requests an hour, shared by every tool. Eleven merge jobs polling at once used it up, and loops that read a PR's state then got an empty answer and exited as if the PR were done. Run merges in one serial runner, and treat an empty answer as "unknown".
 - **Never edit a running shell script.** Bash reads it as it runs. Write a new copy and move it into place.
+- **A push can get no CI at all.** One afternoon, pushes to three PRs started no workflow runs, and each PR sat at "no checks" with nothing failing. GitHub's status page later showed an Actions outage. Closing and reopening a PR didn't start CI. An empty commit did, and on fork PRs the missed runs turned up hours later, waiting for approval. Check githubstatus.com before you debug the workflow.
 
 ## Releases
 
