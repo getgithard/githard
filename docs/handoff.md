@@ -541,3 +541,11 @@ The CI `coverage` job failed on main from #157 to #175 (89.59%, then 88.81%, aga
 **James's calls:** on or after 7 Dec, the required-approval rule on main's ruleset, then two_person_review on bestpractices.dev. Whenever he likes: contributors_unassociated (gold).
 
 **Next:** start the watcher, then review #197 when it moves. The new session loads plugin 0.4.1.
+
+## 2026-12-04 UTC: #187 assigned
+
+**Assigned:** #187 (reference-style link definitions in `audit-docs.sh`) to @NginxL, a first-time contributor who said the work is AI-assisted. The reply pointed out that a definition can carry a title after the target.
+
+**Pool:** 10, on target.
+
+**Next:** review @NginxL's PR for #187 and #197 when either moves.
