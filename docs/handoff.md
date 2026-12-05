@@ -549,3 +549,25 @@ The CI `coverage` job failed on main from #157 to #175 (89.59%, then 88.81%, aga
 **Pool:** 10, on target.
 
 **Next:** review @NginxL's PR for #187 and #197 when either moves.
+
+## 2026-12-05 06:20 UTC: site scan fixed, stopping for the night
+
+**Done:**
+- githard-site#19 is merged and live. A Fable 5.2 scan of both sites found a stale audit montage (now 12 missing on Day 1, 23 for 23 on Day 30), copy saying a skill might not be built, a missing `og:image` on docs pages, an 874 KB hero image (now a 77 KB WebP) and two over-broad live regions. The scoreboard now names the plugin version it was measured on (v0.2.0; the eval cases haven't changed since).
+- Cloudflare, with James's go-ahead: a redirect rule sends `https://www.githard.dev/*` to `https://githard.dev/` (it was a 522), Always Use HTTPS is on for the zone, and Web Analytics is off for githard.dev (the CSP was blocking its beacon, so it recorded nothing).
+- #187 is assigned to @NginxL. #209 is merged.
+
+**Waiting:**
+- @NginxL: draft #210 (fixes #187). Review the full diff and approve its CI runs once it's marked ready.
+- @omkar31official-stack: #197 (fixes #195), unchanged since 2 Dec 16:21 UTC.
+- githard-site#14 (Dependabot, Starlight): waiting on the title-weight fix foothillsdigital asked for.
+
+**Left on purpose:** the docs CSP line is 162 characters under the 2,000 limit in `csp-headers.py`, so a few more inline-style hashes will fail the build. CI doesn't check the site's GitHard version against the latest tag, because that would fail unrelated PRs after every release.
+
+**Note:** Node here is 22.14, too old for Astro (needs 22.23.4 or later), so the docs build only runs in CI.
+
+**Pool:** 10, on target.
+
+**James's calls:** on or after 7 Dec, the required-approval rule on main's ruleset, then two_person_review on bestpractices.dev. Whenever he likes: contributors_unassociated (gold).
+
+**Next:** start the watcher, then review #210 and #197 when they move, and look at githard-site#14.
