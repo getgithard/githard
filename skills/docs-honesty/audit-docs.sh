@@ -6,8 +6,8 @@
 #   Links: every http(s) URL in DOCS_PATH must answer below 400. A URL that doesn't answer at all,
 #          or refuses automated checks (401, 403, 429), is "unknown", not dead. So is a 404 from a
 #          github.com settings page, which GitHub hides from anyone signed out.
-#   Files: every relative Markdown link must point at a file or folder that exists, checked from the
-#          linking file's folder, and a #anchor on a Markdown file must match one of its headings.
+#   Files: every relative Markdown link, inline or reference-style, must point at a file or folder that exists,
+#          checked from the linking file's folder, and a #anchor on a Markdown file must match one of its headings.
 #          Files under a templates/ folder are skipped: their links are for the repo they're copied to.
 #          This needs no network, so it runs even with --no-links. Site-root links (/path) aren't checked.
 #   Flags: with --tool and --help-cmd, each `NAME subcommand` and `--flag` in a code block must
@@ -80,9 +80,14 @@ AWK
 # Relative links in prose: [text](path) must point at something that exists, and a #anchor on a
 # Markdown file must match one of its headings. Skip URLs, mailto: and site-root paths.
 # A target can be <in angle brackets> with spaces, or hold one level of (parentheses); %20 is a space.
-# shortcut: nested parentheses, [ref]: definitions and escapes other than %20 aren't read; add them if docs need them.
+# shortcut: nested parentheses and escapes other than %20 aren't read; add them if docs need them.
 read -r -d '' rel_prog <<'AWK'
 FNR==1{fence=0} /^ ? ? ?(```|~~~)/{fence=!fence; next} !fence { gsub(/`[^`]*`/, ""); line=$0
+    if (match(line, /^ ? ? ?\[[^]]+\]:[ \t]*(<[^>]*>|[^ \t]+)/)) {
+        target=substr(line, RSTART, RLENGTH)
+        sub(/^ ? ? ?\[[^]]+\]:[ \t]*/, "", target)
+        print FILENAME"\t"FNR"\t"target
+    }
     while (match(line, /\]\((<[^>]*>|([^() \t]|\([^() \t]*\))+)/)) { print FILENAME"\t"FNR"\t"substr(line, RSTART+2, RLENGTH-2); line=substr(line, RSTART+RLENGTH) } }
 AWK
 rel=$(awk "$rel_prog" "${files[@]}")
