@@ -615,3 +615,19 @@ James asked for the keyparity org to be run like GitHard: the wiki stands in for
 - Scorecard alerts on keyparity (Maintained, Code-Review, SAST) clear with time and reviews. Fuzzing is #51.
 
 **Next:** merge each keyparity PR as @foothillsdigital approves it (#64 after its CI). On 7 Dec, the ruleset changes above. Then review #210 and #197 in GitHard when they move.
+
+## 2026-12-06 17:20 UTC: keyparity v0.1.3 shipped (binaries), npm next session
+
+**Done:**
+- Merged keyparity #60 (no runtime deps), #61 (control characters in file names), #62 (line numbers in one pass), #63 and keyparity/.github#2 (@foothillsdigital as code owner), and #64, the first outside contribution, from @dkgulati2611 (fixes #55). Each was approved by @foothillsdigital on its final head.
+- #35 merged after @foothillsdigital's change request. Bun is now pinned in one `.bun-version` (1.4.5) that both `ci.yml` and `release.yml` read, so release binaries embed the Bun CI tested.
+- #65 bumped to 0.1.3. The Release workflow built the draft from main e1e162c. `verify-release.sh` passed on every asset (checksums, attestations, the attached `attestation.sigstore.json`, version), plus a smoke test that finds a Ruby `ENV[]` and exits 2 on a bad `--path`. v0.1.3 is published as Latest and immutable. Each PR in it has a "shipped" comment.
+
+**Next session (James said yes to npm):**
+1. James sets up npm trusted publishing for `keyparity` (it's #53) and publishes 0.1.3 to npm, or he publishes it by hand. Also `npm deprecate keyparity@0.0.0-stage "placeholder, use 0.1.2 or later"`.
+2. Once `npm view keyparity version` says 0.1.3: put Ruby back in the README's language list and the wiki's How-it-works table, and move every `0.1.2` and `v0.1.2` to 0.1.3 (README install URL; wiki Home, Install, Use-it-in-CI pins, _Footer). @foothillsdigital asked for this in his #65 review.
+3. 7 Dec, both orgs: the required-approval ruleset changes from the 16:40 section.
+
+**Waiting:** nothing in keyparity. In GitHard, #210 (draft, @NginxL) and #197 (changes requested).
+
+**Gotchas:** the README and wiki still say 0.1.2 and leave out Ruby, on purpose: `npx keyparity` installs 0.1.2 until npm is published. The release notes say so too.
