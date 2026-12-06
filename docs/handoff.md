@@ -583,3 +583,35 @@ The CI `coverage` job failed on main from #157 to #175 (89.59%, then 88.81%, aga
 **James's calls:** on or after 7 Dec, the required-approval rule on main's ruleset, then two_person_review on bestpractices.dev.
 
 **Next:** review #210 and #197 when they move, and look at githard-site#14.
+
+## 2026-12-06 16:40 UTC: keyparity built out, waiting on reviews
+
+James asked for the keyparity org to be run like GitHard: the wiki stands in for a website (there will never be one), a logo, issues and milestones through v1.0, a project, Discussions, @foothillsdigital on the same footing, tight security, then Fable 5.2 scans with every finding fixed. The decisions are in memory (`keyparity-buildout`).
+
+**Done in keyparity:**
+- @foothillsdigital is an org owner and admin on both repos. Both GitHard audits (`org-audit.sh keyparity --skip "verified domain"`, `audit.sh keyparity/keyparity`) are clean.
+- Brand: a key whose shaft and bit make "=", drawn in SVG. It's the org avatar, the README and profile header, and the social preview. Source and PNGs: `~/Desktop/keyparity-images/`, and `.github/assets/` in the repo.
+- Wiki: eight pages plus sidebar and footer, fixed after the content scan. Editing is limited to people with push access. The repo homepage, the org website and npm's `homepage` point to it.
+- Issues #37 to #57 (21 new), each with a type, labels, milestone and size. v0.3.0 and v1.0.0 are new milestones. The public "keyparity roadmap" project (org project 1) has every open issue, and auto-adds new ones. Pool: 22, target 10.
+- Discussions: #58 welcome (pinned) and #59 asking what to check next.
+- Merged: #33, #34 (Dependabot), #36 (logo, wiki links, AI policy, README fixes), keyparity/.github#1 (profile, AI policy).
+- Settings: release immutability on. Each binary on v0.1.0 to v0.1.2 now has a `.intoto.jsonl` provenance bundle (`verify-release.sh` passes on v0.1.2). The org only allows GitHub-owned actions plus `oven-sh/setup-bun` and `ossf/scorecard-action`, and requires SHA pins. The org fork-PR approval is `all_external_contributors`. New repos get "GitHub recommended" security. Members can't create repos. Code scanning is on for keyparity/.github. Dependabot security updates are on for both repos.
+
+**Waiting on @foothillsdigital:** keyparity #35 (re-review: the release check now fails closed, Bun pinned), #60 (no runtime deps), #61 (control characters in file names), #62 (line numbers in one pass), #63 and keyparity/.github#2 (him as code owner), #64 (below).
+
+**First outside contributor:** @dkgulati2611 opened #64 for #55. I read the diff, approved its CI on 35441a9, assigned #55, and thanked them. Merge after @foothillsdigital approves. It and #44 both edit the `generate-template` action.
+
+**GitHard:** #214 (release template should name the bundle `.intoto.jsonl`, so Scorecard counts provenance, 10 not 8). keyparity #35 still uses `attestation.sigstore.json`. Follow #214 there once it lands.
+
+**James's calls:**
+- npm: set up trusted publishing for keyparity (it's #53), and deprecate the stray `0.0.0-stage`: `npm deprecate keyparity@0.0.0-stage "placeholder, use 0.1.2 or later"`.
+- Ruby support is on main but not released. The README and wiki leave it out until the next release, so cut v0.1.3 when convenient, then add Ruby back to both.
+
+**7 Dec, both orgs:** add `required_approving_review_count: 1` to main's ruleset. For keyparity (ruleset 26824821) also set `require_last_push_approval: true` and `strict_required_status_checks_policy: true`, and add `analyze (actions)` and `analyze (javascript-typescript)` as required checks. Don't turn on code-owner review. Then update two_person_review on bestpractices.dev.
+
+**Gotchas:**
+- Chrome's `file_upload` only takes files this session can read: copy images into the scratchpad first, not the Desktop.
+- `gh pr merge --match-head-commit` needs the full SHA.
+- Scorecard alerts on keyparity (Maintained, Code-Review, SAST) clear with time and reviews. Fuzzing is #51.
+
+**Next:** merge each keyparity PR as @foothillsdigital approves it (#64 after its CI). On 7 Dec, the ruleset changes above. Then review #210 and #197 in GitHard when they move.
