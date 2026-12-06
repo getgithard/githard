@@ -632,7 +632,7 @@ James asked for the keyparity org to be run like GitHard: the wiki stands in for
 
 **Gotchas:** the README and wiki still say 0.1.2 and leave out Ruby, on purpose: `npx keyparity` installs 0.1.2 until npm is published. The release notes say so too.
 
-## 2026-12-07 00:05 UTC: keyparity 0.1.3 on npm with provenance
+## 2026-12-06 23:52 UTC: keyparity 0.1.3 on npm with provenance
 
 **Done:**
 - keyparity #66 (fixes #53): `.github/workflows/npm-publish.yml`. Run it by hand from `main` (**Actions**, **npm publish**, type the version). It refuses unless the GitHub release is published, builds that tag with the Bun in `.bun-version`, runs typecheck, tests and the npm build, then **stages** the version with `npm stage publish`. It runs in the `npm` environment (limited to `main`) and guards on npm 11.15.0+.
