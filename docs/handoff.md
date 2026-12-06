@@ -571,3 +571,15 @@ The CI `coverage` job failed on main from #157 to #175 (89.59%, then 88.81%, aga
 **James's calls:** on or after 7 Dec, the required-approval rule on main's ruleset, then two_person_review on bestpractices.dev. Whenever he likes: contributors_unassociated (gold).
 
 **Next:** start the watcher, then review #210 and #197 when they move, and look at githard-site#14.
+
+## 2026-12-06 15:31 UTC: #212 merged
+
+**Done:** #212 from @rr-develop (fixes #199) is merged as 933a2e6. `org-audit.sh` now reads the status line from `gh api -i`, so a `.github` file is `missing` only on a 404 and `unknown` on any other answer. I read the diff, approved CI on head 71f42f6 only, and @foothillsdigital approved it before the merge. #199 is closed and assigned to @rr-develop.
+
+**Waiting on @omkar31official-stack:** #197 (fixes #195), unchanged.
+
+**Waiting on @NginxL:** draft #210 (fixes #187), unchanged since 5 Dec. Review it once it's marked ready.
+
+**James's calls:** on or after 7 Dec, the required-approval rule on main's ruleset, then two_person_review on bestpractices.dev.
+
+**Next:** review #210 and #197 when they move, and look at githard-site#14.
