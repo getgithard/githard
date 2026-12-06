@@ -20,6 +20,8 @@ report() {
 }
 yes_no() { case $2 in true) report ok "$1" ;; false) report missing "$1" ;; *) report unknown "$1 (owner only)" ;; esac; }
 has() { [ -n "$2" ] && [ "$2" != null ] && report ok "$1" || report missing "$1"; }
+# The HTTP status line says whether a file is there; no answer at all leaves it empty.
+http_code() { gh api -i "repos/$org/.github/contents/$1" 2>/dev/null | awk 'NR == 1 { print $2 }'; }
 
 o=$(gh api "orgs/$org" 2>/dev/null) || { echo "unknown  couldn't read org $org"; exit 2; }
 has "display name" "$(jq -r .name <<<"$o")"
@@ -38,11 +40,10 @@ esac
 if gh api "repos/$org/.github" --jq .private 2>/dev/null | grep -qx false; then
   report ok "public .github repo"
   for f in profile/README.md CONTRIBUTING.md SECURITY.md CODE_OF_CONDUCT.md; do
-    gh api "repos/$org/.github/contents/$f" --silent 2>/dev/null && report ok ".github has $f" || report missing ".github has $f"
+    case $(http_code "$f") in 200) report ok ".github has $f" ;; 404) report missing ".github has $f" ;; *) report unknown ".github has $f" ;; esac
   done
-  gh api "repos/$org/.github/contents/.github/ISSUE_TEMPLATE" --silent 2>/dev/null ||
-    gh api "repos/$org/.github/contents/ISSUE_TEMPLATE" --silent 2>/dev/null &&
-    report ok ".github has default issue templates" || report missing ".github has default issue templates"
+  tpl=$(http_code .github/ISSUE_TEMPLATE); [ "$tpl" = 404 ] && tpl=$(http_code ISSUE_TEMPLATE)
+  case $tpl in 200) report ok ".github has default issue templates" ;; 404) report missing ".github has default issue templates" ;; *) report unknown ".github has default issue templates" ;; esac
 else
   report missing "public .github repo (profile README and default community files)"
 fi

@@ -237,7 +237,7 @@ cat > "$ud/bin/gh" <<'GH'
 # A fixture that isn't JSON is printed as it is, --silent prints nothing, and "release download"
 # copies the files in release/ into the -D folder.
 printf '%s\n' "$*" >> "$GH_FIXTURES/calls"
-s=""; if [ "$1" = api ]; then shift; [ "$1" = -X ] && shift 2; [ "$1" = --paginate ] && shift; [ "$1" = --slurp ] && { s=1; shift; }; key=$1; else key="$1 $2"; fi
+s=""; if [ "$1" = api ]; then shift; [ "$1" = -X ] && shift 2; [ "$1" = -i ] && shift; [ "$1" = --paginate ] && shift; [ "$1" = --slurp ] && { s=1; shift; }; key=$1; else key="$1 $2"; fi
 f=$GH_FIXTURES/$(printf '%s' "$key" | tr -c 'A-Za-z0-9' _).json; [ -f "$f" ] || exit 1
 q=.; quiet=""; d=""; while [ $# -gt 0 ]; do case $1 in --jq) q=$2 ;; --silent) quiet=1 ;; -D) d=$2 ;; esac; shift; done
 [ -z "$d" ] || cp "$GH_FIXTURES"/release/* "$d"/
@@ -458,7 +458,7 @@ rc=0; got=$(stub bash skills/openssf-badge/check-headers.sh https://weak.example
 # org-audit.sh: a set-up org passes, --skip turns a gap into skipped, and an empty one is flagged.
 fx 'orgs/o' '{"name":"O","description":"d","blog":"https://o.example","email":"hi@o.example","is_verified":false,"two_factor_requirement_enabled":true,"web_commit_signoff_required":true,"default_repository_permission":"read"}'
 fx 'repos/o/.github' '{"private":false}'; fx 'graphql' '{"data":{"organization":{"pinnedItems":{"totalCount":3}}}}'
-for f in profile/README.md CONTRIBUTING.md SECURITY.md CODE_OF_CONDUCT.md .github/ISSUE_TEMPLATE; do fx "repos/o/.github/contents/$f" '{}'; done
+for f in profile/README.md CONTRIBUTING.md SECURITY.md CODE_OF_CONDUCT.md .github/ISSUE_TEMPLATE; do fx "repos/o/.github/contents/$f" $'HTTP/2.0 200 OK\n\n{}'; done
 fx 'user/memberships/orgs/o' '{"state":"active","role":"member"}'; fx 'orgs/o/members?role=admin&per_page=100' '[{"login":"a"},{"login":"b"}]'
 rc=0; got=$(stub bash skills/org-setup/org-audit.sh o --skip "verified domain" 2>&1) || rc=$?
 { [ $rc = 0 ] && grep -q '^skipped  verified domain$' <<<"$got" && grep -q '^ok       pinned repos (3)$' <<<"$got" && ! grep -q '^missing' <<<"$got"; } ||
@@ -490,6 +490,11 @@ done
 rm "$ud/user_memberships_orgs_o.json"
 rc=0; got=$(stub bash skills/org-setup/org-audit.sh o --skip "verified domain" 2>&1) || rc=$?
 { [ $rc = 0 ] && grep -qx 'unknown  two or more owners (members only)' <<<"$got"; } || { echo "org-audit.sh trusted the owners a non-member sees: exit $rc, got $got"; fail=1; }
+# A .github file that answers 404 is missing; one GitHub gives no answer for is unknown; neither is ok.
+fx 'repos/o/.github/contents/SECURITY.md' $'HTTP/2.0 404 Not Found\n\n{"message":"Not Found"}'; fx 'repos/o/.github/contents/CONTRIBUTING.md' ''
+rc=0; got=$(stub bash skills/org-setup/org-audit.sh o --skip "verified domain" 2>&1) || rc=$?
+{ [ $rc = 1 ] && grep -qx 'missing  .github has SECURITY.md' <<<"$got" && grep -qx 'unknown  .github has CONTRIBUTING.md' <<<"$got" &&
+  ! grep -qE '^ok +\.github has (SECURITY|CONTRIBUTING)' <<<"$got"; } || { echo "org-audit.sh with a 404 and a silent file: exit $rc, got $got"; fail=1; }
 
 # The bootstrap scripts push to local bare repos standing in for github.com.
 mkdir -p "$ud/remote/o"; git init -q --bare "$ud/remote/o/.github.git"; git init -q --bare "$ud/remote/o/new.git"
