@@ -61,11 +61,12 @@ anchors() {
   local prog
   read -r -d '' prog <<'AWK'
 
-  function slug(h,  t) {
+  function slug(h,  t, n) {
     sub(/^[ \t]+/, "", h); sub(/[ \t]+$/, "", h); sub(/[ \t]+#+$/, "", h); gsub(/!\[[^]]*\]\([^)]*\)/, "", h)
     while (match(h, /\[[^]]*\]\([^)]*\)/)) { t=substr(h, RSTART+1, RLENGTH-1); h=substr(h, 1, RSTART-1) substr(t, 1, index(t, "](")-1) substr(h, RSTART+RLENGTH) }
     gsub(/<[^>]*>/, "", h); h=tolower(h); gsub(/[^a-z0-9 _-]/, "", h); gsub(/ /, "-", h)
-    if (h in seen) { seen[h]++; h=h "-" seen[h] } else seen[h]=0
+    if (h in seen) { n=0; do { n++; t=h "-" n } while (t in seen); h=t }
+    seen[h]=1
     print h }
   /^ ? ? ?(```|~~~)/ { f=!f; prev=""; next }
   f { next }
