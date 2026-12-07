@@ -36,6 +36,7 @@ case $(jq -r .default_repository_permission <<<"$o") in
   null) report unknown "default member permission (owner only)" ;;
   *) report missing "members get read access by default (it's $(jq -r .default_repository_permission <<<"$o"))" ;;
 esac
+yes_no "SHA-pinned actions required" "$(gh api "orgs/$org/actions/permissions" --jq .sha_pinning_required 2>/dev/null)"
 
 if gh api "repos/$org/.github" --jq .private 2>/dev/null | grep -qx false; then
   report ok "public .github repo"
