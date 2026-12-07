@@ -694,3 +694,21 @@ James asked for the keyparity org to be run like GitHard: the wiki stands in for
 **Badge:** `two_person_review` is Met on project 16471 (submitted 14:52 UTC, confirmed in the project JSON). `bus_factor` is still Unmet. Gold also needs `contributors_unassociated`.
 
 **Next:** merge the four PRs as they get approved, one at a time. Then keyparity #20 (org and environment secrets), which builds on #71's `cwd` change. The keyparity good-first-issues and GitHard's M7 pool stay open for contributors.
+
+## 2026-12-07 15:58 UTC: save point for the day, keyparity v0.2.0 down to good first issues
+
+**Merged today, each approved by @foothillsdigital on its final head:**
+- GitHard #223 (@h55n, fixes #218) and #222 (the morning save point).
+- keyparity #70 (@dkgulati2611, fixes #19, PHP), #71 (fixes #39, `gh` runs in `--path`), #72 (fixes #20, `--org` and `--env` for secrets) and #73 (fixes #40, destructured `process.env` and `env?.NAME`).
+
+Also merged: keyparity #74 (fixes #43, workflow `vars.NAME` checked against repo, org and environment variables). It renames #72's unreleased `secretIn` to `foundIn`, which needs a line in the 0.2.0 release notes. It also makes every audit test inject every `gh` lookup, so no test reaches the network.
+
+**Waiting:** keyparity #75, from @foothillsdigital's note on #74. A token that can read secrets but not variables failed the whole audit. Now the variables are reported as unchecked, with the reason, and the secrets check still runs.
+
+**Wiki for keyparity 0.2.0:** the exact Usage.md and FAQ.md text for #71, #72 and #74 is in a comment on keyparity #43. Apply it when 0.2.0 ships, not before.
+
+**Ruleset notes:** keyparity's strict and last-push rules mean every merge puts the next open PR behind `main`. Update its branch and ask for a fresh approval. The PR's own code doesn't change. Fork PRs are merged by hand (`gh pr merge --squash --match-head-commit`), because `merge-when-green.sh` refuses them on purpose.
+
+**Next:** merge #75. keyparity v0.2.0 has eight open issues, all good first issues kept for contributors: #37, #38, #41, #42, #52, #56, #57 and #69. Cut 0.2.0 once they're merged, or once James decides to ship without them. After that, the help-wanted issues in v0.3.0 (#45 to #49). GitHard: nothing to build. The M7 pool is at 10, and #59 gold still needs `bus_factor` and `contributors_unassociated`.
+
+**Gotchas:** `claude plugin validate .` warns that CLAUDE.md at the plugin root isn't loaded as context. That's expected: it's this repo's dev guide, not plugin content.
