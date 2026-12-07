@@ -55,8 +55,8 @@ fi
 # A Markdown file's heading anchors, as GitHub makes them: lowercase, spaces to -, other punctuation gone.
 # A link in a heading counts as its text, an image and an HTML tag as nothing. Setext headings (a line with === or ---
 # under it) count too, and so does any HTML name= or id= attribute, as written.
-# shortcut: duplicate headings (GitHub's -1, -2), non-ASCII letters, [text][ref] links in headings, setext headings
-# longer than one line and a ``` fence closed by ~~~ aren't handled; add them if docs need them.
+# shortcut: non-ASCII letters, [text][ref] links in headings, setext headings longer than one line
+# and a ``` fence closed by ~~~ aren't handled; add them if docs need them.
 anchors() {
   local prog
   read -r -d '' prog <<'AWK'
@@ -64,7 +64,9 @@ anchors() {
   function slug(h,  t) {
     sub(/^[ \t]+/, "", h); sub(/[ \t]+$/, "", h); sub(/[ \t]+#+$/, "", h); gsub(/!\[[^]]*\]\([^)]*\)/, "", h)
     while (match(h, /\[[^]]*\]\([^)]*\)/)) { t=substr(h, RSTART+1, RLENGTH-1); h=substr(h, 1, RSTART-1) substr(t, 1, index(t, "](")-1) substr(h, RSTART+RLENGTH) }
-    gsub(/<[^>]*>/, "", h); h=tolower(h); gsub(/[^a-z0-9 _-]/, "", h); gsub(/ /, "-", h); print h }
+    gsub(/<[^>]*>/, "", h); h=tolower(h); gsub(/[^a-z0-9 _-]/, "", h); gsub(/ /, "-", h)
+    if (h in seen) { seen[h]++; h=h "-" seen[h] } else seen[h]=0
+    print h }
   /^ ? ? ?(```|~~~)/ { f=!f; prev=""; next }
   f { next }
   { line=$0; gsub(/`[^`]*`/, "", line)
