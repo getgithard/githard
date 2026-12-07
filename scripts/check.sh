@@ -472,9 +472,22 @@ fx 'orgs/o' '{"name":"O","description":"d","blog":"https://o.example","email":"h
 fx 'repos/o/.github' '{"private":false}'; fx 'graphql' '{"data":{"organization":{"pinnedItems":{"totalCount":3}}}}'
 for f in profile/README.md CONTRIBUTING.md SECURITY.md CODE_OF_CONDUCT.md .github/ISSUE_TEMPLATE; do fx "repos/o/.github/contents/$f" $'HTTP/2.0 200 OK\n\n{}'; done
 fx 'user/memberships/orgs/o' '{"state":"active","role":"member"}'; fx 'orgs/o/members?role=admin&per_page=100' '[{"login":"a"},{"login":"b"}]'
+fx 'orgs/o/actions/permissions' '{"sha_pinning_required":true}'
 rc=0; got=$(stub bash skills/org-setup/org-audit.sh o --skip "verified domain" 2>&1) || rc=$?
-{ [ $rc = 0 ] && grep -q '^skipped  verified domain$' <<<"$got" && grep -q '^ok       pinned repos (3)$' <<<"$got" && ! grep -q '^missing' <<<"$got"; } ||
+{ [ $rc = 0 ] && grep -q '^skipped  verified domain$' <<<"$got" && grep -q '^ok       pinned repos (3)$' <<<"$got" &&
+  grep -qx 'ok       SHA-pinned actions required' <<<"$got" && ! grep -q '^missing' <<<"$got"; } ||
   { echo "org-audit.sh on a set-up org: exit $rc, got $got"; fail=1; }
+# The SHA-pinning check: false is missing (and skippable), no answer at all is unknown, never missing.
+fx 'orgs/o/actions/permissions' '{"sha_pinning_required":false}'
+rc=0; got=$(stub bash skills/org-setup/org-audit.sh o --skip "verified domain" 2>&1) || rc=$?
+grep -qx 'missing  SHA-pinned actions required' <<<"$got" || { echo "org-audit.sh with sha_pinning_required false: got $got"; fail=1; }
+rc=0; got=$(stub bash skills/org-setup/org-audit.sh o --skip "verified domain" --skip "SHA-pinned actions required" 2>&1) || rc=$?
+{ [ $rc = 0 ] && grep -qx 'skipped  SHA-pinned actions required' <<<"$got"; } ||
+  { echo "org-audit.sh --skip of SHA-pinned actions: exit $rc, got $got"; fail=1; }
+rm "$ud/orgs_o_actions_permissions.json"
+got=$(stub bash skills/org-setup/org-audit.sh o --skip "verified domain" 2>&1)
+grep -qx 'unknown  SHA-pinned actions required (owner only)' <<<"$got" || { echo "org-audit.sh with no actions permissions answer: got $got"; fail=1; }
+fx 'orgs/o/actions/permissions' '{"sha_pinning_required":true}'
 fx 'orgs/e' '{"name":null,"default_repository_permission":"write"}'; fx 'graphql' '{}'
 rc=0; got=$(stub bash skills/org-setup/org-audit.sh e 2>&1) || rc=$?
 { [ $rc = 1 ] && grep -q '^unknown  2FA required for members (owner only)$' <<<"$got" && grep -q "^missing  members get read access by default (it's write)$" <<<"$got" &&

@@ -22,6 +22,7 @@ The reasons behind each item are in `${CLAUDE_PLUGIN_ROOT}/knowledge/lessons.md`
 | Members get read access by default | **owner** | **Settings**, then **Member privileges**, then **Base permissions**: Read. |
 | Two-factor authentication required | **owner** | **Settings**, then **Authentication security**, then **Require two-factor authentication**. Check every member has 2FA first, because anyone without it is removed from the org. |
 | Sign-off required on web commits | **owner** | **Settings**, then **Repository**, then **Require contributors to sign off on web-based commits**, or `gh api -X PATCH orgs/ORG -F web_commit_signoff_required=true` run by the owner. |
+| SHA-pinned actions required | **owner** | **Settings**, then **Actions**, then **General**, then **Require actions to be pinned to a full-length commit SHA**. A workflow that uses a moving tag like `actions/checkout@v7` then fails instead of quietly running it. |
 
 Org settings are account changes, so every one goes to the owner, even when an API exists. Give each as numbered steps with the URL, the button names, or the exact command.
 
