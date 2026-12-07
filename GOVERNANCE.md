@@ -9,7 +9,7 @@ GitHard has one maintainer today, James Conway (@jamesconwaydev), who makes the 
 | Role | Who | What they do |
 |---|---|---|
 | Lead maintainer | @jamesconwaydev | Sets direction, reviews and merges PRs, cuts releases, owns the getgithard org, its settings and githard.dev |
-| Backup org owner | @foothillsdigital | Holds owner access to the getgithard org, so the project can carry on if the lead maintainer can't. Doesn't review or merge day to day |
+| Reviewer and backup org owner | @foothillsdigital | Reviews every PR before it merges, and holds owner access to the getgithard org, so the project can carry on if the lead maintainer can't |
 | Maintainer | none yet | Reviews and merges PRs, triages issues, answers security reports |
 | Contributor | anyone | Opens issues, discussions and PRs. See [CONTRIBUTING.md](CONTRIBUTING.md) |
 

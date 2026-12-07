@@ -655,3 +655,42 @@ James asked for the keyparity org to be run like GitHard: the wiki stands in for
 - npm's package settings ask for the security key again on every save.
 
 **Next:** merge #67 once approved. On 7 Dec, the ruleset changes from the 16:40 section, for both orgs.
+
+## 2026-12-07 04:16 UTC: evening review pass done, nothing waiting
+
+**Done:**
+- keyparity #67 (README: v0.1.3 download, Ruby back) and GitHard #217 (the 23:52 save point) merged, each approved by @foothillsdigital on its final head.
+- James revoked the npm token that was printed into the session, and deprecated `keyparity@0.0.0-stage`.
+- GitHard #219 from @rr-develop (fixes #168): repeated headings get GitHub's `-1`, `-2` anchors in `audit-docs.sh`. @foothillsdigital spotted an edge case, filed as #220, and @lb1192176991-lab fixed it in #221: a new slug skips suffixed anchors already handed out (`## Example` twice then `## Example 1` gives `example-1-1`).
+- keyparity #68 from @dkgulati2611 (fixes #44): `generate-template` takes `--ignore` and `--include-tests`, like `audit`. Unreleased, so the README and wiki don't mention them yet. @foothillsdigital's nit (build the ignore list in one place) is keyparity #69, good first issue, v0.2.0, XS.
+- Every fork PR's diff was read in full before its CI was approved with `approve-runs.sh --head`.
+
+**Changed:** @NginxL's account is gone from GitHub, and their draft #210 with it. #187 is unassigned with a comment that it's open again.
+
+**Waiting:** nothing from @foothillsdigital. In GitHard, #197 is still on its author (changes requested).
+
+**Next:** it's 7 Dec, so the ruleset changes from the 2026-12-06 16:40 section, both orgs: `required_approving_review_count: 1` on main. For keyparity ruleset 26824821, also `require_last_push_approval: true`, `strict_required_status_checks_policy: true`, and required checks `analyze (actions)` and `analyze (javascript-typescript)`, without code-owner review. Then update two_person_review on bestpractices.dev. These are ruleset changes, so confirm with James first.
+
+**Gotchas:**
+- `users/foothillsdigital/events` includes his reviews on other orgs. Filter on `getgithard/` and `keyparity/` when watching it.
+- A deleted account's PR returns 404 from `gh pr view` and the issues API, but its timeline still loads.
+- No background jobs left running.
+
+## 2026-12-07 14:49 UTC: rulesets on, two PRs from outside and one of mine waiting on review
+
+**Done:**
+- James approved the 7 Dec ruleset changes. `main` in getgithard/githard (ruleset 26811798) and keyparity/keyparity (26824821) now needs one approving review. keyparity also has `require_last_push_approval`, strict status checks, and `analyze (actions)` and `analyze (javascript-typescript)` as required checks. Code-owner review is still off.
+- James approved turning on `sha_pinning_required` for the getgithard org. Every workflow in githard, githard-site and .github was checked for pins first. keyparity already had it.
+- GOVERNANCE.md and CONTRIBUTING.md now say every PR needs an approval from someone other than its author (this PR).
+- The share of changes reviewed by a non-author: 12 of 17 PRs in v0.4.1, and 12 of 12 since. That's enough for `two_person_review` Met.
+- @NginxL's account is back, along with their draft #210. #187 has a comment saying it's still theirs.
+
+**Waiting on @foothillsdigital:**
+- GitHard #223 from @h55n (fixes #218, org-audit checks `sha_pinning_required`). The diff was read in full and passes `check.sh`, shellcheck and validate locally. CI was approved with `approve-runs.sh --head faab18c`. `dco` got stuck at `in_progress` after its run finished, and a rerun of job 146710183963 was requested.
+- keyparity #70 from @dkgulati2611 (fixes #19, PHP `getenv`/`$_ENV`). The diff was read in full and CI is green. The auto-mode classifier blocked running fork code locally, so CI is the only test run.
+- keyparity #71 (mine, fixes #39): `gh` runs in the `--path` folder when there's no `--repo`. The wiki's Usage.md and FAQ.md describe 0.1.3 and need updating when 0.2.0 ships.
+- GitHard #222, this save point.
+
+**Badge:** `two_person_review` is Met on project 16471 (submitted 14:52 UTC, confirmed in the project JSON). `bus_factor` is still Unmet. Gold also needs `contributors_unassociated`.
+
+**Next:** merge the four PRs as they get approved, one at a time. Then keyparity #20 (org and environment secrets), which builds on #71's `cwd` change. The keyparity good-first-issues and GitHard's M7 pool stay open for contributors.

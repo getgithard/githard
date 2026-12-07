@@ -40,4 +40,4 @@ Every change reaches `main` through a pull request, and its checks must pass. A 
 - doesn't weaken security: secrets, permissions, pinned Actions, untrusted input
 - updates the docs along with the behaviour
 
-GitHard has one maintainer today, so most PRs are reviewed by their author before they merge. Outside PRs always get a maintainer review. Gold needs at least half of the changes in a release reviewed by someone other than the author, and that waits on a second maintainer. See [GOVERNANCE.md](GOVERNANCE.md).
+Nobody approves their own work here. Since 7 Dec 2026, `main` won't take a PR until someone other than its author has approved it, and that's usually @foothillsdigital. Outside PRs get a maintainer's review as well. See [GOVERNANCE.md](GOVERNANCE.md).
