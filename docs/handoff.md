@@ -631,3 +631,27 @@ James asked for the keyparity org to be run like GitHard: the wiki stands in for
 **Waiting:** nothing in keyparity. In GitHard, #210 (draft, @NginxL) and #197 (changes requested).
 
 **Gotchas:** the README and wiki still say 0.1.2 and leave out Ruby, on purpose: `npx keyparity` installs 0.1.2 until npm is published. The release notes say so too.
+
+## 2026-12-06 23:52 UTC: keyparity 0.1.3 on npm with provenance
+
+**Done:**
+- keyparity #66 (fixes #53): `.github/workflows/npm-publish.yml`. Run it by hand from `main` (**Actions**, **npm publish**, type the version). It refuses unless the GitHub release is published, builds that tag with the Bun in `.bun-version`, runs typecheck, tests and the npm build, then **stages** the version with `npm stage publish`. It runs in the `npm` environment (limited to `main`) and guards on npm 11.15.0+.
+- npmjs.com, done in Chrome with James's security key:
+  - Trusted publisher `keyparity/keyparity`, `npm-publish.yml`, environment `npm`. It may stage only: "Allow npm publish" and "Allow npm dist-tag" are off.
+  - Publishing access: "Require two-factor authentication and disallow tokens".
+- 0.1.3 was staged by the workflow and approved by James. It's `latest` on npm with SLSA provenance and no dependencies. In a fresh folder, `npm audit signatures` says "1 package has a verified attestation". The CLI finds a Ruby `ENV[]` and exits 2 on a bad `--path`. The trusted publisher is validated, well before npm's 8 Dec 23:38 UTC deadline.
+- Wiki: points at 0.1.3, Ruby is back in How-it-works, and Install shows `npm audit signatures`. The v0.1.3 release notes now say npm has it.
+
+**Waiting on @foothillsdigital:** keyparity #67 (README: v0.1.3 download URL, Ruby back in the language list), nothing else.
+
+**James's calls:**
+- `~/.npmrc` still holds a classic npm auth token, which a config check printed into the session. It can't publish keyparity any more, but it has npm account access. Revoke it at https://www.npmjs.com/settings/jamesconway/tokens and delete the `_authToken` line.
+- `0.0.0-stage` is the placeholder npm made the first time the package was staged. Leave it, or deprecate it after `npm login`: `npm deprecate keyparity@0.0.0-stage "placeholder, use 0.1.3 or later"`.
+
+**Next release, in order:** bump `package.json` in a PR, merge, run **Release**, then `verify-release.sh`, publish the GitHub release, run **npm publish**, approve on https://www.npmjs.com/settings/jamesconway/staged-packages (it's in the account menu, not a tab on the package page; the Approve button appears once npm's automated review stops saying "Validating"), and check with `npm audit signatures`.
+
+**Gotchas:**
+- After approval, the npm metadata shows the version a minute or two before the tarball stops returning 404. Use `npm install --prefer-online` to skip a cached 404.
+- npm's package settings ask for the security key again on every save.
+
+**Next:** merge #67 once approved. On 7 Dec, the ruleset changes from the 16:40 section, for both orgs.
