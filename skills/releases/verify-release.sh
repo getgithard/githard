@@ -5,7 +5,8 @@
 # Usage: bash verify-release.sh OWNER/REPO TAG [--pattern GLOB] [--version-cmd "CMD"] [--smoke "CMD"]
 #   Downloads every asset (or those matching --pattern), checks each against the checksum file
 #   (SHA256SUMS, SHA256SUMS.txt, sha256sums.txt or a *checksums.txt), and checks each one's build
-#   attestation came from OWNER/REPO, and against the attached attestation.sigstore.json if there is one. --version-cmd must print the tag's version (without the v);
+#   attestation came from OWNER/REPO, and against the attached attestation bundle (attestation.intoto.jsonl,
+#   or attestation.sigstore.json on releases cut before the rename) if there is one. --version-cmd must print the tag's version (without the v);
 #   --smoke must exit 0. In both, {dir} is the folder holding the downloaded assets.
 # Exits 1 on the first check that fails, and prints what passed. It never publishes.
 set -uo pipefail
@@ -21,15 +22,17 @@ fail() { echo "FAIL  $*"; exit 1; }
 names=$(gh release view "$tag" -R "$repo" --json assets --jq '.assets[].name')
 sums=$(grep -iE '^sha256sums(\.txt)?$|checksums\.txt$' <<<"$names" | head -1)
 [ -n "$sums" ] || fail "no SHA256SUMS, sha256sums.txt or *checksums.txt in $tag"
-# The attestation bundle that releases.yml attaches, if this release has one.
-bundle=$(grep -xF attestation.sigstore.json <<<"$names")
+# The attestation bundle that releases.yml attaches, if this release has one. New releases call it
+# attestation.intoto.jsonl so OpenSSF Scorecard counts it as provenance; releases already published
+# carry attestation.sigstore.json, and both names stay valid here.
+bundle=$(grep -xE 'attestation\.(intoto\.jsonl|sigstore\.json)' <<<"$names" | head -1)
 gh release download "$tag" -R "$repo" -D "$dir" -p "$sums" -p "${pattern:-*}" ${bundle:+-p "$bundle"} || fail "couldn't download the assets of $tag"
 # The checksum file and the release's attestation bundle vouch for the assets, and so does a
 # signature next to the file it signs (jot.sig for jot). Anything else, whatever its name, is an
 # asset and needs its own attestation.
 proof() {
   local n=${1##*/}
-  [ "$n" = "$sums" ] || [ "$n" = attestation.sigstore.json ] && return 0
+  [ "$n" = "$sums" ] || [ "$n" = attestation.intoto.jsonl ] || [ "$n" = attestation.sigstore.json ] && return 0
   case $n in *.intoto.jsonl) [ -e "${1%.intoto.jsonl}" ] ;; *.sigstore.json) [ -e "${1%.sigstore.json}" ] ;;
     *.sig|*.asc|*.pem|*.minisig|*.sigstore) [ -e "${1%.*}" ] ;; *) return 1 ;; esac
 }
