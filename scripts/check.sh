@@ -111,6 +111,12 @@ rc=0; got=$(bash skills/docs-honesty/audit-docs.sh "$s" --no-links 2>&1) || rc=$
 { [ $rc = 1 ] && [ "$(grep -c '^dead' <<<"$got")" = 3 ] && grep -q 'b.md#gone (no such heading)' <<<"$got" &&
   grep -q '#missing (no such heading)' <<<"$got" && grep -q 'b.md#not-a-heading (no such heading)' <<<"$got"; } ||
   { echo "audit-docs.sh anchors: exit $rc, got $got"; fail=1; }
+# audit-docs.sh gives repeated headings -1, -2 suffixes as GitHub does.
+s=$(mktemp -d); printf '%s\n' '## Example' '## Example' '## Example' > "$s/b.md"
+printf '%s\n' '[a](b.md#example) [b](b.md#example-1) [c](b.md#example-2) [d](b.md#example-3)' > "$s/a.md"
+rc=0; got=$(bash skills/docs-honesty/audit-docs.sh "$s" --no-links 2>&1) || rc=$?; rm -rf "$s"
+{ [ $rc = 1 ] && [ "$(grep -c '^dead' <<<"$got")" = 1 ] && grep -q 'b.md#example-3 (no such heading)' <<<"$got"; } ||
+  { echo "audit-docs.sh repeated headings: exit $rc, got $got"; fail=1; }
 # audit-docs.sh treats indented and ~~~ fences as code: no links checked, no headings collected, commands still read.
 s=$(mktemp -d)
 printf '%s\n' '- item' '  ```' '  [fenced](nope.md)' '  ## Not a heading' '  $ jot push' '  ```' '~~~' '[tilde](nope2.md)' '## Nor this' 'jot sync' '~~~' \
