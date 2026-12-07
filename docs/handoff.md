@@ -691,6 +691,6 @@ James asked for the keyparity org to be run like GitHard: the wiki stands in for
 - keyparity #71 (mine, fixes #39): `gh` runs in the `--path` folder when there's no `--repo`. The wiki's Usage.md and FAQ.md describe 0.1.3 and need updating when 0.2.0 ships.
 - GitHard #222, this save point.
 
-**Needs James:** bestpractices.dev signed me out. Sign in at https://www.bestpractices.dev/en/login, then I'll set `two_person_review` to Met on project 16471 (gold tab).
+**Badge:** `two_person_review` is Met on project 16471 (submitted 14:52 UTC, confirmed in the project JSON). `bus_factor` is still Unmet. Gold also needs `contributors_unassociated`.
 
 **Next:** merge the four PRs as they get approved, one at a time. Then keyparity #20 (org and environment secrets), which builds on #71's `cwd` change. The keyparity good-first-issues and GitHard's M7 pool stay open for contributors.
