@@ -712,3 +712,23 @@ Also merged: keyparity #74 (fixes #43, workflow `vars.NAME` checked against repo
 **Next:** merge #75. keyparity v0.2.0 has eight open issues, all good first issues kept for contributors: #37, #38, #41, #42, #52, #56, #57 and #69. Cut 0.2.0 once they're merged, or once James decides to ship without them. After that, the help-wanted issues in v0.3.0 (#45 to #49). GitHard: nothing to build. The M7 pool is at 10, and #59 gold still needs `bus_factor` and `contributors_unassociated`.
 
 **Gotchas:** `claude plugin validate .` warns that CLAUDE.md at the plugin root isn't loaded as context. That's expected: it's this repo's dev guide, not plugin content.
+
+## 2026-12-14 02:23 UTC: save point for the night, seven fork PRs reviewed or queued
+
+**Done:**
+- GitHard #226 (@rr-develop, fixes #153): `traffic.sh` shows clones and adds two clone columns to the snapshot total. Approved by @foothillsdigital on `8c292ef`, CI green, diff read in full, then merged with `--match-head-commit`.
+- His non-blocking nit on #226 is in this PR. A `/plugin install` clones the marketplace's repo, which is only this repo when the plugin is its own marketplace, so `skills/growth/SKILL.md` now says a clone "can count" one.
+- GitHard #224 (@h55n, fixes #214, the attestation bundle renamed to `attestation.intoto.jsonl`): diff read in full. It touches `.github/workflows/release.yml`, but only a filename in a `workflow_dispatch` job. James said yes, so its runs on `c5919dc` were approved with `approve-runs.sh --head`. @foothillsdigital approved it on 7 Dec.
+
+**Waiting:**
+- GitHard #224: CI and CodeQL running (runs 47859472750 and 47859472840). Merge it when they're green: `gh pr merge 224 -R getgithard/githard --squash --match-head-commit c5919dc6d5cc15dbb0a3a36f21c3a96bf32900db`.
+- keyparity fork PRs, none reviewed and none with CI approved yet: #76 (@YUCAVALCANTE, fixes #69, a shared scan ignore list), #77 (@dkgulati2611, fixes #38, workflow secret names ignore case), #78 (@gdev8584, fixes #56, lower-case env var names), #79 (@dkgulati2611, fixes #45 and #46, audit config and ignored names) and #80 (@dkgulati2611, fixes #47, Actions annotations). @foothillsdigital and James are requested on all five.
+- Owed replies: each of those five PRs, keyparity issue #69's comment from @YUCAVALCANTE, and githard issue #214's comment from @h55n.
+
+**Next:** merge #224 once its CI is green. Then read each keyparity diff in full, approve its CI with `approve-runs.sh --head`, and reply. Start with #76, #77 and #78, since they're v0.2.0. Once #76 to #78 merge, v0.2.0 has #37, #41, #42, #52 and #57 left.
+
+**Gotchas:**
+- Some of these PRs will collide. #77 and #78 both change how case is handled. #79's ignored names probably overlap #76's shared ignore list. keyparity's ruleset requires branches to be up to date, so whichever PR lands second needs the contributor to click **Update branch**. Don't click it for them.
+- `gh pr merge --match-head-commit` needs the full 40-character SHA. A short one fails with "Could not coerce value".
+- `users/foothillsdigital/events` showed only his #226 review after 7 Dec. That feed is the quickest way to check on him.
+- No background jobs left running.
