@@ -100,6 +100,16 @@ printf '[back](../b.md) [ok](./c.md?raw=1)\n' > "$s/sub/c2.md"
 rc=0; got=$(bash skills/docs-honesty/audit-docs.sh "$s" --no-links 2>&1) || rc=$?; rm -rf "$s"
 { [ $rc = 1 ] && [ "$(grep -c '^dead' <<<"$got")" = 2 ] && grep -q 'a.md:1  gone.md (no such file)' <<<"$got" &&
   grep -q 'a.md:1  ../b.md (no such file)' <<<"$got"; } || { echo "audit-docs.sh relative links: exit $rc, got $got"; fail=1; }
+# Reference-style definitions are checked too, except inside code fences; good and external targets stay quiet.
+s=$(mktemp -d); printf '# Guide\n' > "$s/b.md"
+printf '%s\n' '[ok]: b.md#guide' '  [missing]: gone.md' '[bad-anchor]: b.md#no-such-heading' \
+  '[external]: https://example.invalid/' '```' '[fenced]: fenced-gone.md' '```' > "$s/a.md"
+rc=0; got=$(bash skills/docs-honesty/audit-docs.sh "$s" --no-links 2>&1) || rc=$?; rm -rf "$s"
+{ [ $rc = 1 ] && [ "$(grep -c '^dead' <<<"$got")" = 2 ] &&
+  grep -q 'a.md:2  gone.md (no such file)' <<<"$got" &&
+  grep -q 'a.md:3  b.md#no-such-heading (no such heading)' <<<"$got" &&
+  ! grep -qE 'b.md#guide|example.invalid|fenced-gone' <<<"$got"; } ||
+  { echo "audit-docs.sh reference definitions: exit $rc, got $got"; fail=1; }
 # A template's relative links point into the repo it's copied to, so audit-docs.sh leaves them alone.
 s=$(mktemp -d); mkdir -p "$s/skill/templates"; echo '[guide](CONTRIBUTING.md)' > "$s/skill/templates/GOVERNANCE.md"
 rc=0; got=$(bash skills/docs-honesty/audit-docs.sh "$s" --no-links 2>&1) || rc=$?; rm -rf "$s"
