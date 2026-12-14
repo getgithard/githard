@@ -640,6 +640,18 @@ stub bash skills/growth/traffic.sh o/r "$ud/snap.tsv" >/dev/null 2>&1
 { [ "$(wc -l < "$ud/snap.tsv" | tr -d ' ')" = 2 ] && grep -q $'\tnews.example\t4\t2$' "$ud/snap.tsv"; } || { echo "traffic.sh snapshot: $(cat "$ud/snap.tsv")"; fail=1; }
 rm -f "$ud/repos_o_r_traffic_views.json"; rc=0; stub bash skills/growth/traffic.sh o/r >/dev/null 2>&1 || rc=$?
 [ $rc = 2 ] || { echo "traffic.sh without push access: exit $rc"; fail=1; }
+# traffic.sh shows clones in the same wording as views, says unknown when GitHub doesn't answer, and records them in the snapshot total
+fx 'repos/o/r/traffic/views' '{"count":9,"uniques":3}'
+fx 'repos/o/r/traffic/clones' '{"count":12,"uniques":9}'
+got=$(stub bash skills/growth/traffic.sh o/r 2>&1 | grep '^clones ')
+[ "$got" = 'clones   12 clones from 9 people in 14 days.' ] || { echo "traffic.sh clones line: got '$got'"; fail=1; }
+fx 'repos/o/r/traffic/clones' '{"count":1,"uniques":1}'
+stub bash skills/growth/traffic.sh o/r 2>&1 | grep -qx 'clones   1 clone from 1 person in 14 days.' || { echo "traffic.sh one clone wording"; fail=1; }
+fx 'repos/o/r/traffic/clones' '{"count":12,"uniques":9}'
+stub bash skills/growth/traffic.sh o/r "$ud/clones.tsv" >/dev/null 2>&1
+grep -q $'\t(total, stars .*\t9\t3\t12\t9$' "$ud/clones.tsv" || { echo "traffic.sh snapshot clone columns: $(cat "$ud/clones.tsv")"; fail=1; }
+rm -f "$ud/repos_o_r_traffic_clones.json"; got=$(stub bash skills/growth/traffic.sh o/r 2>&1)
+{ grep -qx 'clones   unknown (no clone data)' <<<"$got" && grep -q '^views    ' <<<"$got"; } || { echo "traffic.sh with no clone data: got $got"; fail=1; }
 # scorecard-check.sh sorts each check below 10 into fixable, needs others or not scored.
 fx 'curl_https://api.securityscorecards.dev/projects/github.com/o/r' '{"score":6,"date":"2026-11-01","repo":{"commit":"abcdef1"},"checks":[{"name":"Pinned-Dependencies","score":5,"reason":"r1"},{"name":"Code-Review","score":0,"reason":"r2"},{"name":"Signed-Releases","score":-1,"reason":"r3"},{"name":"License","score":10,"reason":"r4"}]}'
 got=$(stub bash skills/security-baseline/scorecard-check.sh o/r 2>&1)
