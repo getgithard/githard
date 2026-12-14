@@ -73,7 +73,8 @@ pvr=$(gh api "repos/$repo/private-vulnerability-reporting" --jq .enabled 2>/dev/
 case $pvr in true) report ok "private vulnerability reporting" ;; false) report missing "private vulnerability reporting" ;; *) report unknown "private vulnerability reporting" ;; esac
 disc=$(gh api "repos/$repo" --jq .has_discussions 2>/dev/null)
 case $disc in true) report ok "Discussions" ;; false) report missing "Discussions" ;; *) report unknown "Discussions" ;; esac
-if gh api "repos/$repo/vulnerability-alerts" >/dev/null 2>&1; then report ok "Dependabot alerts"; else report missing "Dependabot alerts"; fi
+va=$(gh api "repos/$repo/vulnerability-alerts" -i 2>/dev/null | head -1)
+case $va in *" 204 "*) report ok "Dependabot alerts" ;; *" 404 "*) report missing "Dependabot alerts" ;; *) report unknown "Dependabot alerts" ;; esac
 ss=$(gh api "repos/$repo" --jq '"\(.security_and_analysis.secret_scanning.status) \(.security_and_analysis.secret_scanning_push_protection.status)"' 2>/dev/null)
 case $ss in "enabled enabled") report ok "secret scanning with push protection" ;; *null*|"") report unknown "secret scanning with push protection" ;; *) report missing "secret scanning with push protection" ;; esac
 web=$(gh api "repos/$repo" --jq .web_commit_signoff_required 2>/dev/null)
