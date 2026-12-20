@@ -751,3 +751,23 @@ Also merged: keyparity #74 (fixes #43, workflow `vars.NAME` checked against repo
 **Gotchas:**
 - My approval makes keyparity PRs show `CLEAN`, but the rule in memory is to wait for @foothillsdigital anyway.
 - No background jobs left running.
+
+## 2026-12-20 23:23 UTC: save point, waiting on keyparity contributors
+
+**Done since the last section:**
+- @foothillsdigital reviewed everything at 23:08 to 23:11 UTC. He approved GitHard #227 and keyparity #76 to #79, and requested changes on #80.
+- keyparity #76 (fixes #69) merged. GitHard #227 merged, and its branch is deleted.
+- #77 and #78 went `behind` when #76 landed. @dkgulati2611 and @gdev8584 have been asked to click **Update branch**.
+- #80: he asked for a fallback annotation when an entry has no refs. I replied on the PR that `compare()` in `src/validator.ts` marks any entry with empty `refs` as `unused`, so `ci-missing` and `local-missing` always have a ref. @dkgulati2611 can choose between a fallback with a test and a one-line comment naming that rule.
+
+**Waiting:**
+- #77 and #78: each contributor's **Update branch**, then CI, then his re-approval (keyparity requires approval of the last push). If a fork's CI waits again, approve it with `approve-runs.sh --head` on the new head, after checking that the only new commit is the merge from `main`.
+- #79: approved by both of us. It merges after #77 and #78, then needs its own **Update branch**.
+- #80: the contributor's reply, a rebase after #79, and his re-review.
+- GitHard #197 (nudged today) and #210 (still a draft).
+
+**Next:** merge #77, then #78, then #79, each with `--match-head-commit` and the full SHA, one at a time. When #79 lands, put its `keyparity.json` text on the wiki's Usage page.
+
+**Gotchas:**
+- GraphQL hit its rate limit this session, so `gh pr merge` and `gh pr view` failed. REST still works: `gh api -X PUT repos/OWNER/REPO/pulls/N/merge -f merge_method=squash -f sha=FULL_SHA`.
+- No background jobs left running.
