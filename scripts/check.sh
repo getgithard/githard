@@ -571,6 +571,15 @@ fx 'release view' '{"assets":[{"name":"jot"},{"name":"checksums.txt"},{"name":"a
 rc=0; got=$(stub bash skills/releases/verify-release.sh o/r v1.2.0 2>&1) || rc=$?
 { grep -q 'attestation verify .*/jot --bundle .*/attestation.sigstore.json' "$ud/calls" &&
   grep -q '^ok    every asset matches the attached attestation.sigstore.json$' <<<"$got"; } || { echo "verify-release.sh didn't check the bundle: $got"; fail=1; }
+# The renamed bundle (attestation.intoto.jsonl, which Scorecard counts as provenance) gets the same treatment.
+rm "$ud/release/attestation.sigstore.json"; echo '{}' > "$ud/release/attestation.intoto.jsonl"; : > "$ud/calls"
+fx 'release view' '{"assets":[{"name":"jot"},{"name":"checksums.txt"},{"name":"attestation.intoto.jsonl"}]}'
+rc=0; got=$(stub bash skills/releases/verify-release.sh o/r v1.2.0 2>&1) || rc=$?
+{ [ $rc = 0 ] && grep -q 'attestation verify .*/jot --bundle .*/attestation.intoto.jsonl' "$ud/calls" &&
+  grep -q '^ok    every asset matches the attached attestation.intoto.jsonl$' <<<"$got" &&
+  ! grep -q 'attestation verify [^ ]*attestation.intoto.jsonl --repo' "$ud/calls"; } ||
+  { echo "verify-release.sh didn't check the intoto bundle: exit $rc, got $got"; fail=1; }
+rm "$ud/release/attestation.intoto.jsonl"
 fx 'release view' '{"assets":[{"name":"jot"},{"name":"checksums.txt"}]}' 
 { [ $rc = 0 ] && grep -q 'attestation verify .*/jot ' "$ud/calls" && ! grep -q 'attestation verify [^ ]*sigstore.json --repo' "$ud/calls"; } ||
   { echo "verify-release.sh with a bundle asset: exit $rc, got $got"; fail=1; }
@@ -579,7 +588,7 @@ echo '{}' > "$ud/release/jot.sig"; echo x > "$ud/release/installer.pem"; : > "$u
 stub bash skills/releases/verify-release.sh o/r v1.2.0 >/dev/null 2>&1 || true
 { grep -q 'attestation verify .*/installer.pem ' "$ud/calls" && ! grep -q 'attestation verify .*/jot.sig ' "$ud/calls"; } ||
   { echo "verify-release.sh exempted the wrong files: $(grep 'attestation verify' "$ud/calls")"; fail=1; }
-rm "$ud/release/attestation.sigstore.json" "$ud/release/jot.sig" "$ud/release/installer.pem"
+rm -f "$ud/release/attestation.sigstore.json" "$ud/release/jot.sig" "$ud/release/installer.pem"
 rc=0; got=$(stub bash skills/releases/verify-release.sh o/r v1.3.0 --version-cmd "sh {dir}/jot" 2>&1) || rc=$?
 { [ $rc = 1 ] && grep -q 'not 1.3.0' <<<"$got"; } || { echo "verify-release.sh missed a wrong version: exit $rc, got $got"; fail=1; }
 # verify-release.sh also finds a lowercase sha256sums.txt.

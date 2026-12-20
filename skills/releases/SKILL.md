@@ -34,7 +34,7 @@ If either doesn't, the release waits, or the open items move to the next milesto
 
 ## Build a draft
 
-Copy `${CLAUDE_SKILL_DIR}/templates/.github/workflows/release.yml` into the repo and replace its build step with the real build. It only runs when someone starts it (**Actions**, then **Release**, then **Run workflow**). It builds into `dist/`, writes `SHA256SUMS`, attests build provenance for every file, attaches the attestation bundle as `attestation.sigstore.json`, and creates a **draft** release that keeps the running notes. The bundle on the release is what OpenSSF Scorecard's Signed-Releases check looks for, and it lets anyone verify offline with `gh attestation verify FILE --bundle attestation.sigstore.json --repo OWNER/REPO`. It never publishes.
+Copy `${CLAUDE_SKILL_DIR}/templates/.github/workflows/release.yml` into the repo and replace its build step with the real build. It only runs when someone starts it (**Actions**, then **Release**, then **Run workflow**). It builds into `dist/`, writes `SHA256SUMS`, attests build provenance for every file, attaches the attestation bundle as `attestation.intoto.jsonl`, and creates a **draft** release that keeps the running notes. The bundle on the release is what OpenSSF Scorecard's Signed-Releases check counts as provenance (as `attestation.sigstore.json` it only counted as a signature), and it lets anyone verify offline with `gh attestation verify FILE --bundle attestation.intoto.jsonl --repo OWNER/REPO`. It never publishes.
 
 ## Check it before anyone publishes
 
@@ -43,7 +43,7 @@ bash ${CLAUDE_SKILL_DIR}/verify-release.sh OWNER/REPO v1.3.0 \
   --version-cmd '{dir}/mytool --version' --smoke '{dir}/mytool selftest'
 ```
 
-It downloads the assets (`--pattern '*linux*'` for some of them), checks each against `SHA256SUMS`, `SHA256SUMS.txt`, `sha256sums.txt` or `*checksums.txt`, checks each has a build attestation from that repo and, when the release carries `attestation.sigstore.json`, that each matches it too, then runs the version command and the smoke test, where `{dir}` is the download folder. Any failure stops it. Publish only after it passes: `gh release edit v1.3.0 --draft=false`.
+It downloads the assets (`--pattern '*linux*'` for some of them), checks each against `SHA256SUMS`, `SHA256SUMS.txt`, `sha256sums.txt` or `*checksums.txt`, checks each has a build attestation from that repo and, when the release carries `attestation.intoto.jsonl` (or `attestation.sigstore.json` on releases cut before the rename), that each matches it too, then runs the version command and the smoke test, where `{dir}` is the download folder. Any failure stops it. Publish only after it passes: `gh release edit v1.3.0 --draft=false`.
 
 The version and smoke commands run the downloaded build on your machine. Use them only on your own project's release.
 
