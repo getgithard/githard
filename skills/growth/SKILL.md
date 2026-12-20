@@ -41,7 +41,7 @@ It prints every line in the usual policy files that mentions AI. Read them. If t
 bash ${CLAUDE_SKILL_DIR}/traffic.sh OWNER/REPO snapshots.tsv
 ```
 
-It shows the last 14 days of views, clones, referrers, and stars. A clone counts a `git clone` or a `/plugin install`, so it is the closest number to actual use, not just interest. GitHub only keeps 14 days, so with a file argument it appends a dated snapshot. Take one before a launch and one a week after. A channel that brought nobody isn't worth repeating, however good it felt to post there.
+It shows the last 14 days of views, clones, referrers, and stars. A clone counts a `git clone`, and can count a `/plugin install` when the plugin is its own marketplace, so it is the closest number to actual use, not just interest. GitHub only keeps 14 days, so with a file argument it appends a dated snapshot. Take one before a launch and one a week after. A channel that brought nobody isn't worth repeating, however good it felt to post there.
 
 ## An existing project
 
