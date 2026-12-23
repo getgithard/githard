@@ -790,3 +790,22 @@ Also merged: keyparity #74 (fixes #43, workflow `vars.NAME` checked against repo
 **Gotchas:**
 - To check that a fork's merge from `main` hides no edits: `git merge-tree --write-tree M^1 M^2` should print the same tree as `git rev-parse M^{tree}`. If it doesn't, read `git show M` (the combined diff) for the conflict resolution.
 - No background jobs left running.
+
+## 2026-12-23 22:58 UTC: save point, keyparity #78 to #80 approved and waiting on Update branch
+
+**Done since the last section:**
+- @foothillsdigital re-approved keyparity #79 (at `168eedf`) and #80 (at `ce8c546`) at 22:25 UTC, and withdrew his changes request on #80. His approval on #78 (at `4ab1a33`) still stands.
+- GitHard #228 (the previous save point) was approved by him and merged. Its branch is deleted.
+
+**Waiting:**
+- keyparity #78 (@gdev8584): asked twice to click **Update branch**, most recently after #77 merged. Then CI (approve it with `approve-runs.sh --head` once the only new commit is checked as a clean merge from `main`) and his re-approval.
+- keyparity #79 and #80 (@dkgulati2611): both `behind` and approved. Each needs **Update branch** after the PR before it lands, then CI and re-approval.
+- GitHard #124 and #127 (@rr-develop, assigned today), #197 (its author), #210 (draft).
+- James: whether @og-orca and @rr-develop are unassociated with him and @foothillsdigital, for `contributors_unassociated` (#59 gold).
+
+**Next:** start with `bash skills/contributors/unanswered.sh getgithard/githard` and the open keyparity PRs. Then merge in order: #78, then #79, then #80, one at a time, each with the full head SHA. When #79 lands, put its `keyparity.json` text on the wiki's Usage page. Once #78 merges, keyparity v0.2.0 has #37, #41, #42, #52 and #57 left.
+
+**Gotchas:**
+- `unanswered.sh` needs `keyparity/keyparity`, not `getgithard/keyparity`.
+- In zsh, `set -- $p` doesn't split words. Use `${p%/*}` and `${p##*/}` to split an `owner/repo/N` string.
+- No background jobs left running.
