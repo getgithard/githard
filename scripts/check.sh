@@ -557,6 +557,30 @@ for line in '### o/r' '- Open PR #3: feat: x (`feat/x`)' '- Still running: ci on
   grep -qxF -- "$line" <<<"$got" || { echo "save-point.sh didn't print: $line"; fail=1; }
 done
 rc=0; stub bash skills/save-point/save-point.sh >/dev/null 2>&1 || rc=$?; [ $rc = 2 ] || { echo "save-point.sh with no repo: exit $rc"; fail=1; }
+# save-point.sh lists open bot PRs by account type: any bot, not only Dependabot. The pulls listing
+# also holds the own human PR #3, and a human outside PR #7 that a maintainer has answered.
+own='{"number":3,"title":"feat: x","user":{"login":"me","type":"User"},"author_association":"MEMBER","updated_at":"2099-01-01T00:00:00Z"}'
+human='{"number":7,"title":"fix: a human PR","user":{"login":"someone","type":"User"},"author_association":"NONE","updated_at":"2099-01-01T00:00:00Z"}'
+bot5='{"number":5,"title":"Bump the actions group with 4 updates","user":{"login":"dependabot[bot]","type":"Bot"},"author_association":"NONE","updated_at":"2099-01-01T00:00:00Z"}'
+bot6='{"number":6,"title":"chore: sync labels","user":{"login":"github-actions[bot]","type":"Bot"},"author_association":"NONE","updated_at":"2099-01-01T00:00:00Z"}'
+fx 'repos/o/r/pulls?state=open&per_page=100' "[$own,$bot5,$bot6,$human]"
+fx 'repos/o/r/issues/7/comments' '[{"author_association":"MEMBER"}]'; fx 'repos/o/r/pulls/7/reviews' '[]'
+got=$(stub bash skills/save-point/save-point.sh o/r 2>&1)
+for line in '- Open PR #3: feat: x (`feat/x`)' '- Bot PR #5: Bump the actions group with 4 updates' '- Bot PR #6: chore: sync labels'; do
+  grep -qxF -- "$line" <<<"$got" || { echo "save-point.sh didn't print: $line"; fail=1; }
+done
+[ "$(grep -c 'PR #3' <<<"$got")" = 1 ] && ! grep -q 'Bot PR #3' <<<"$got" || { echo "save-point.sh printed PR #3 other than once"; fail=1; }
+grep -q 'PR #7' <<<"$got" && { echo "save-point.sh listed a human PR"; fail=1; }
+[ "$(grep -c 'Bot PR #5' <<<"$got")" = 1 ] || { echo "save-point.sh printed a bot PR twice"; fail=1; }
+# With no bot PR open, the own PR still prints once and no bot line appears.
+fx 'repos/o/r/pulls?state=open&per_page=100' "[$own,$human]"
+got=$(stub bash skills/save-point/save-point.sh o/r 2>&1)
+{ [ "$(grep -c 'PR #3' <<<"$got")" = 1 ] && grep -qxF -- '- Open PR #3: feat: x (`feat/x`)' <<<"$got" && ! grep -q 'Bot PR' <<<"$got" && ! grep -q 'PR #7' <<<"$got"; } || { echo "save-point.sh with no bot PR: got '$got'"; fail=1; }
+# A failed bot listing says so, and the own PR list still prints.
+rm -f "$ud/repos_o_r_pulls_state_open_per_page_100.json"
+got=$(stub bash skills/save-point/save-point.sh o/r 2>&1)
+{ grep -qxF -- '- Open bot PRs: unknown' <<<"$got" && grep -qxF -- '- Open PR #3: feat: x (`feat/x`)' <<<"$got"; } || { echo "save-point.sh with a failed bot listing: got '$got'"; fail=1; }
+fx 'repos/o/r/pulls?state=open&per_page=100' '[]'
 
 # verify-release.sh checks sums, attestations, version and smoke test, and stops at a bad sum.
 mkdir "$ud/release"; printf '#!/bin/sh\necho "jot 1.2.0"\n' > "$ud/release/jot"

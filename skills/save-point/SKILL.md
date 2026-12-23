@@ -19,7 +19,7 @@ Draft the facts with:
 bash ${CLAUDE_SKILL_DIR}/save-point.sh OWNER/REPO [OWNER/REPO...]
 ```
 
-It prints a dated section with your open PRs, workflows still running, outside PRs owed a reply, and issues assigned to you, read from GitHub so they can't drift. Fill in the three lines it leaves for you:
+It prints a dated section with your open PRs, the open PRs of bots (Dependabot and other bots), workflows still running, outside PRs owed a reply, and issues assigned to you, read from GitHub so they can't drift. Fill in the three lines it leaves for you:
 
 - **Done:** what merged or shipped, with PR numbers.
 - **Next:** the very next step, specific enough to start without asking.
