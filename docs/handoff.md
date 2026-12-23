@@ -809,3 +809,21 @@ Also merged: keyparity #74 (fixes #43, workflow `vars.NAME` checked against repo
 - `unanswered.sh` needs `keyparity/keyparity`, not `getgithard/keyparity`.
 - In zsh, `set -- $p` doesn't split words. Use `${p%/*}` and `${p##*/}` to split an `owner/repo/N` string.
 - No background jobs left running.
+
+## 2026-12-23 23:28 UTC: #229 merged, #230 and keyparity #78 waiting on review
+
+**Done since the last section:**
+- GitHard #229 (the previous save point) merged after @foothillsdigital approved it.
+- GitHard #230 (@rr-develop, fixes #124): `save-point.sh` now lists open bot PRs. Whole diff read, fork CI approved on `b7c9d6e`, green, approved by James, his review requested.
+- keyparity #78: the PR allows maintainer edits, so I clicked **Update branch** via the API rather than ask @gdev8584 a third time. The new head `cc41633` is GitHub's own merge from `main`. CI approved and green, his re-review requested, and a comment on the PR says so.
+
+**Waiting:**
+- @foothillsdigital: GitHard #230, keyparity #78.
+- keyparity #79 and #80: approved, still `behind`. Both allow maintainer edits too.
+- GitHard #127 (@rr-develop), #197 (its author), #210 (draft).
+
+**Next:** merge #230 and keyparity #78 once he approves, each with the full head SHA. Then update #79's branch the same way (`gh api -X PUT repos/keyparity/keyparity/pulls/79/update-branch -f expected_head_sha=SHA`), approve its CI, request his re-review, merge; then #80. When #79 lands, put its `keyparity.json` text on the wiki's Usage page.
+
+**Gotchas:**
+- A maintainer's **Update branch** makes James the last pusher, so only @foothillsdigital's approval counts for that push.
+- No background jobs left running.
