@@ -771,3 +771,22 @@ Also merged: keyparity #74 (fixes #43, workflow `vars.NAME` checked against repo
 **Gotchas:**
 - GraphQL hit its rate limit this session, so `gh pr merge` and `gh pr view` failed. REST still works: `gh api -X PUT repos/OWNER/REPO/pulls/N/merge -f merge_method=squash -f sha=FULL_SHA`.
 - No background jobs left running.
+
+## 2026-12-23 22:18 UTC: keyparity #77 merged, #79 and #80 re-approved
+
+**Done:**
+- GitHard #124 and #127: both assigned to @rr-develop, who asked for them (#127 had waited since 14 Dec). Each got a reply.
+- keyparity #77 (@dkgulati2611, fixes #38): his only new commit was a merge from `main`, checked against `git merge-tree` and found clean. CI approved on that head, green, then merged with the full SHA. #38 is closed.
+- keyparity #79 and #80: new commits read in full. #79's merge is clean, and 168eedf adds `--no-include-tests` and a README note on untrusted `keyparity.json`. #80's merge resolves the `src/index.ts` import conflict correctly, and ce8c546 adds the no-refs fallback @foothillsdigital asked for, with a test. CI approved on both heads, approved by James, and his re-review requested.
+- keyparity #78: @gdev8584 asked again to click **Update branch**, since #77 also changes case handling.
+
+**Waiting:**
+- @foothillsdigital: GitHard #228 (this branch), keyparity #79 and #80.
+- keyparity #78: the contributor's **Update branch**, CI, then his re-approval.
+- GitHard #197 (author), #210 (draft), #124 and #127 (@rr-develop).
+
+**Next:** merge #78, then #79, then #80, one at a time, each after its **Update branch** and re-approval. When #79 lands, put its `keyparity.json` text on the wiki's Usage page. GitHard has nothing to build: the M7 issues are kept for contributors, and #59 gold waits on James's call about `contributors_unassociated`.
+
+**Gotchas:**
+- To check that a fork's merge from `main` hides no edits: `git merge-tree --write-tree M^1 M^2` should print the same tree as `git rev-parse M^{tree}`. If it doesn't, read `git show M` (the combined diff) for the conflict resolution.
+- No background jobs left running.
