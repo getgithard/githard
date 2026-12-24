@@ -689,7 +689,7 @@ fx 'repos/o/r/traffic/views' '{"count":24,"uniques":11}'
 printf '2026-11-01\t(total, stars 3)\t10\t2\t\t\n2026-11-10\t(total, stars 3)\t20\t5\t4\t2\n2026-11-10\tnews.example\t4\t2\n' > "$ud/cmp.tsv"
 got=$(stub bash skills/growth/traffic.sh o/r "$ud/cmp.tsv" 2>&1 | grep '^since ' || true)
 [ "$got" = 'since 2026-11-10: 24 views from 11 people, was 20 from 5.' ] || { echo "traffic.sh comparison with several totals: got '$got'"; fail=1; }
-tail -1 "$ud/cmp.tsv" | awk -F'\t' '{ exit !(NF == 6 && $1 ~ /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/ && $2 ~ /^\(total, stars / && $3 == 24 && $4 == 11 && $5 == "" && $6 == "") }' ||
+tail -1 "$ud/cmp.tsv" | awk -F'\t' '{ exit !(NF == 6 && $1 ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/ && $2 ~ /^\(total, stars / && $3 == 24 && $4 == 11 && $5 == "" && $6 == "") }' ||
   { echo "traffic.sh appended total changed shape: $(tail -1 "$ud/cmp.tsv")"; fail=1; }
 # traffic.sh shows clones in the same wording as views, says unknown when GitHub doesn't answer, and records them in the snapshot total
 fx 'repos/o/r/traffic/views' '{"count":9,"uniques":3}'
