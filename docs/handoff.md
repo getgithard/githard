@@ -827,3 +827,22 @@ Also merged: keyparity #74 (fixes #43, workflow `vars.NAME` checked against repo
 **Gotchas:**
 - A maintainer's **Update branch** makes James the last pusher, so only @foothillsdigital's approval counts for that push.
 - No background jobs left running.
+
+## 2026-12-24 00:17 UTC: keyparity #78 to #80 merged, wiki brought up to date
+
+**Done since the last section:**
+- GitHard #230 (@rr-develop, fixes #124) and #231 (save point) merged after @foothillsdigital approved them.
+- keyparity #78, #79 and #80 merged, one at a time, each at its full head SHA after his re-approval. #38, #45, #46 and #47 are closed.
+- #79 and #78 got **Update branch** from James via the API (both allow maintainer edits). #80 conflicted in `src/index.ts` once #79 landed, so James resolved it in `0d25d70` (both imports, both options, the config-aware `runAudit` feeding `--format github`) and pushed it to the fork. Typecheck clean, 84 tests pass, CI green.
+- keyparity wiki, Usage page (`c6eb7f2`, `08d9c42`): `keyparity.json`, `--ignore-name`, `--no-include-tests`, `--format github`, and `--org` and `--env`, which were never documented. npm still has 0.1.3, which has none of these, so each is marked *Next release*.
+
+**Waiting:**
+- GitHard #197 (its author, nudged 20 Dec), #210 (draft), #127 (@rr-develop).
+- keyparity has no open PRs. v0.2.0 has #37, #41, #42, #52 and #57 left, all good first issues.
+
+**Next:** nothing to build. The open issues in both repos are kept for contributors, and #59 gold needs `bus_factor`, which only changes if someone besides James merges day to day. When v0.2.0 ships, drop the *Next release* marks on the wiki's Usage page and bump the version pinned on the Use it in CI page.
+
+**Gotchas:**
+- When `update-branch` returns 422 "merge conflict", clone, merge `origin/main` into the PR head, resolve, run `bun run typecheck` and `bun test`, and push to the fork's branch (`head.repo.full_name`, `head.ref`).
+- The wiki has no PR flow: pushes go live at once.
+- No background jobs left running.
