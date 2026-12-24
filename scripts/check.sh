@@ -673,6 +673,24 @@ stub bash skills/growth/traffic.sh o/r "$ud/snap.tsv" >/dev/null 2>&1
 { [ "$(wc -l < "$ud/snap.tsv" | tr -d ' ')" = 2 ] && grep -q $'\tnews.example\t4\t2$' "$ud/snap.tsv"; } || { echo "traffic.sh snapshot: $(cat "$ud/snap.tsv")"; fail=1; }
 rm -f "$ud/repos_o_r_traffic_views.json"; rc=0; stub bash skills/growth/traffic.sh o/r >/dev/null 2>&1 || rc=$?
 [ $rc = 2 ] || { echo "traffic.sh without push access: exit $rc"; fail=1; }
+# traffic.sh compares today's totals with the last saved total: nothing on the first run, then "since DATE: ..."
+fx 'repos/o/r/traffic/views' '{"count":24,"uniques":11}'; fx 'repos/o/r/traffic/popular/referrers' '[]'
+fx 'repos/o/r/traffic/popular/paths' '[]'; rm -f "$ud/repos_o_r_traffic_clones.json"
+: > "$ud/cmp.tsv"; first=$(stub bash skills/growth/traffic.sh o/r "$ud/cmp.tsv" 2>&1)
+grep -q '^since ' <<<"$first" && { echo "traffic.sh compared on the first run: $first"; fail=1; }
+awk -F'\t' 'END { exit !(NR == 1 && NF == 6 && $2 ~ /^\(total, stars / && $3 == 24 && $4 == 11) }' "$ud/cmp.tsv" ||
+  { echo "traffic.sh first run wrote: $(cat "$ud/cmp.tsv")"; fail=1; }
+d1=$(awk -F'\t' 'NR == 1 { print $1 }' "$ud/cmp.tsv")
+fx 'repos/o/r/traffic/views' '{"count":30,"uniques":13}'
+got=$(stub bash skills/growth/traffic.sh o/r "$ud/cmp.tsv" 2>&1 | grep '^since ' || true)
+[ "$got" = "since $d1: 30 views from 13 people, was 24 from 11." ] || { echo "traffic.sh second run: got '$got', wanted since $d1"; fail=1; }
+# An older file with several total lines and referrer lines compares only with its latest total line.
+fx 'repos/o/r/traffic/views' '{"count":24,"uniques":11}'
+printf '2026-11-01\t(total, stars 3)\t10\t2\t\t\n2026-11-10\t(total, stars 3)\t20\t5\t4\t2\n2026-11-10\tnews.example\t4\t2\n' > "$ud/cmp.tsv"
+got=$(stub bash skills/growth/traffic.sh o/r "$ud/cmp.tsv" 2>&1 | grep '^since ' || true)
+[ "$got" = 'since 2026-11-10: 24 views from 11 people, was 20 from 5.' ] || { echo "traffic.sh comparison with several totals: got '$got'"; fail=1; }
+tail -1 "$ud/cmp.tsv" | awk -F'\t' '{ exit !(NF == 6 && $1 ~ /^[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/ && $2 ~ /^\(total, stars / && $3 == 24 && $4 == 11 && $5 == "" && $6 == "") }' ||
+  { echo "traffic.sh appended total changed shape: $(tail -1 "$ud/cmp.tsv")"; fail=1; }
 # traffic.sh shows clones in the same wording as views, says unknown when GitHub doesn't answer, and records them in the snapshot total
 fx 'repos/o/r/traffic/views' '{"count":9,"uniques":3}'
 fx 'repos/o/r/traffic/clones' '{"count":12,"uniques":9}'
