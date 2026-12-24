@@ -846,3 +846,22 @@ Also merged: keyparity #74 (fixes #43, workflow `vars.NAME` checked against repo
 - When `update-branch` returns 422 "merge conflict", clone, merge `origin/main` into the PR head, resolve, run `bun run typecheck` and `bun test`, and push to the fork's branch (`head.repo.full_name`, `head.ref`).
 - The wiki has no PR flow: pushes go live at once.
 - No background jobs left running.
+
+## 2026-12-24 09:17 UTC: #233 merged, overnight watch
+
+**Done since the last section:**
+- James was away overnight. He chose to hold keyparity's release until v0.2.0, and to leave the open issues for contributors.
+- GitHard #232 (save point) merged.
+- GitHard #233 (@rr-develop, fixes #127): `traffic.sh` now compares the 14-day totals with the last snapshot. `coverage` failed at first: the new test used `{4}` in an awk regex, which the awk in the `kcov/kcov` image doesn't support. Changes requested with the exact line, @rr-develop pushed it, all five checks passed, @foothillsdigital re-approved, merged.
+- Nothing else moved in either repo between 00:46 and 08:30 UTC.
+
+**Waiting:**
+- GitHard #197 (its author, nudged 20 Dec), #210 (draft).
+- keyparity: no open PRs. v0.2.0 has #37, #41, #42, #52 and #57 left.
+
+**Next:** keep watching both repos for contributor PRs, comments and fork CI. When v0.2.0 ships, drop the *Next release* marks on the wiki's Usage page.
+
+**Gotchas:**
+- Don't use `{n}` intervals in awk in `check.sh`: `coverage` runs it under a different awk in the kcov image. Spell the repeats out.
+- Pushing a fix to a contributor's fork branch was blocked by auto mode's classifier. Request the change in a review instead.
+- No background jobs left running.
