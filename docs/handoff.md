@@ -878,7 +878,7 @@ Also merged: keyparity #74 (fixes #43, workflow `vars.NAME` checked against repo
 - GitHard #210 (@NginxL): still a draft. Its two runs from 5 Dec wait on approval and should stay that way until it's marked ready.
 - keyparity: no open PRs. v0.2.0 has #37, #41, #42, #52 and #57 left, all for contributors.
 
-**Next:** watch both repos for contributor PRs, comments and fork CI. If #197 is still silent in the new year, ask its author whether to hand #195 to someone else. When v0.2.0 ships, drop the *Next release* marks on the wiki's Usage page.
+**Next:** watch both repos for contributor PRs, comments and fork CI. If #197 is still silent in the new year, James has agreed we take it over: tell its author on the PR, then fix #195 ourselves in a new PR that credits theirs (keep their commit, or add a `Co-authored-by` line for them). When v0.2.0 ships, drop the *Next release* marks on the wiki's Usage page.
 
 **Gotchas:**
 - The watcher (in the session's scratchpad) diffs open PRs, recently updated issues and waiting runs every 10 minutes. #210's old waiting runs are part of its baseline, not a change.
