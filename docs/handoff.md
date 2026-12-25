@@ -865,3 +865,21 @@ Also merged: keyparity #74 (fixes #43, workflow `vars.NAME` checked against repo
 - Don't use `{n}` intervals in awk in `check.sh`: `coverage` runs it under a different awk in the kcov image. Spell the repeats out.
 - Pushing a fix to a contributor's fork branch was blocked by auto mode's classifier. Request the change in a review instead.
 - No background jobs left running.
+
+## 2026-12-25 03:24 UTC: save point, quiet since #234
+
+**Done since the last section:**
+- GitHard #234 (save point) merged.
+- Both repos watched from 09:48 UTC on 24 Dec to now. Nothing changed: no new PRs, comments or fork runs.
+- Decided: when a contributor's PR needs a fix, ask for it in a review instead of pushing to their fork. Resolving an **Update branch** conflict on an approved PR is the exception.
+
+**Waiting:**
+- GitHard #197 (@omkar31official-stack): changes requested on 2 Dec, nudged on 20 Dec, no reply.
+- GitHard #210 (@NginxL): still a draft. Its two runs from 5 Dec wait on approval and should stay that way until it's marked ready.
+- keyparity: no open PRs. v0.2.0 has #37, #41, #42, #52 and #57 left, all for contributors.
+
+**Next:** watch both repos for contributor PRs, comments and fork CI. If #197 is still silent in the new year, James has agreed we take it over: tell its author on the PR, then fix #195 ourselves in a new PR that credits theirs (keep their commit, or add a `Co-authored-by` line for them). When v0.2.0 ships, drop the *Next release* marks on the wiki's Usage page.
+
+**Gotchas:**
+- The watcher (in the session's scratchpad) diffs open PRs, recently updated issues and waiting runs every 10 minutes. #210's old waiting runs are part of its baseline, not a change.
+- No background jobs left running.
